@@ -29,7 +29,7 @@ end
 ---@param trace TraceEmbed
 ---@param sess ReconnectingSubsession
 ---@param parent_cls? string
----@param tagged_text_renderer function the TaggedText renderer for recursive content
+---@param tagged_text_renderer function|Inductive<any> the TaggedText renderer for recursive content
 local function render_trace(trace, sess, parent_cls, tagged_text_renderer)
   local cls = trace.cls
   local children = trace.children

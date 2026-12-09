@@ -17,9 +17,10 @@ local Element = require('lean.tui').Element
 ---@param props LLMStepTryThisParams
 return function(ctx, props)
   local blocks = vim.iter(ipairs(props.suggestions)):map(function(i, each)
-    local children = {
-      i ~= 1 and Element.plain '\n' or nil,
-    }
+    local children = {} ---@type Element[]
+    if i ~= 1 then
+      table.insert(children, Element.plain '\n')
+    end
     table.insert(children, ctx:edit_link(each[1], props.range, each[1]))
     if each.info and each.info ~= '' then
       table.insert(children, Element:new { text = each.info })

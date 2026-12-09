@@ -19,16 +19,18 @@ end
 
 ---Render a hypothesis name.
 ---@param name string
----@param mvar_id MVarId
----@param fvar_id FVarId
+---@param mvar_id? MVarId
+---@param fvar_id? FVarId
 ---@param locations? Locations
 local function to_hypothesis_name(name, mvar_id, fvar_id, locations)
+  ---@return string[]
   local function accessible_hlgroups()
     return { is_accessible(name) and 'leanInfoHypName' or 'leanInfoInaccessibleHypName' }
   end
 
-  local highlightable, select
-  local hlgroups = accessible_hlgroups
+  local highlightable ---@type boolean?
+  local select ---@type fun()?
+  local hlgroups = accessible_hlgroups ---@type fun(): string[]
 
   if locations and mvar_id and fvar_id then
     highlightable = true
@@ -36,6 +38,7 @@ local function to_hypothesis_name(name, mvar_id, fvar_id, locations)
     ---@type GoalsLocation
     local location = { mvarId = mvar_id, loc = { hyp = fvar_id } }
 
+    ---@return string[]
     hlgroups = function()
       return locations:is_selected(location) and { 'leanInfoSelected' } or accessible_hlgroups()
     end
@@ -49,13 +52,13 @@ local function to_hypothesis_name(name, mvar_id, fvar_id, locations)
     text = name,
     highlightable = highlightable,
     hlgroups = hlgroups,
-    events = { select = select },
+    events = select and { select = select } or nil,
   }
 end
 
 ---Render the hypothesis according to view options.
 ---@param hyp InteractiveHypothesisBundle
----@param mvar_id MVarId
+---@param mvar_id? MVarId
 ---@param opts InfoviewViewOptions
 ---@param sess ReconnectingSubsession
 ---@param locations? Locations
@@ -68,7 +71,7 @@ local function to_hypothesis_element(hyp, mvar_id, opts, sess, locations)
     .iter(ipairs(hyp.names))
     :map(function(i, name)
       if opts.show_hidden_assumptions or is_accessible(name) then
-        return to_hypothesis_name(name, mvar_id, hyp.fvarIds[i], locations)
+        return to_hypothesis_name(name, mvar_id, hyp.fvarIds and hyp.fvarIds[i], locations)
       end
     end)
     :totable()
@@ -181,7 +184,10 @@ function interactive_goal.Goal(goal, sess, locations, view_options)
       },
     }
   end
-  local children = { case }
+  local children = {} ---@type Element[]
+  if case then
+    table.insert(children, case)
+  end
 
   local goal_locations = locations
     and goal.mvarId

@@ -17,6 +17,7 @@ local check_output = require('std.subprocess').check_output
 --- The minimum Neovim version supported by lean.nvim.
 local MIN_SUPPORTED_NVIM = '0.11.5'
 
+---@diagnostic disable-next-line: call-non-callable -- `vim.version` is a callable table
 local nvim_version = vim.version()
 if vim.version.lt(nvim_version, MIN_SUPPORTED_NVIM) then
   vim.notify(
@@ -30,6 +31,7 @@ end
 
 local lean = {
   MIN_SUPPORTED_NVIM = MIN_SUPPORTED_NVIM,
+  ---@type { [1]: string, [2]: string, [3]: table, mode?: string|string[] }[]
   mappings = {
     {
       '<LocalLeader>i',
@@ -143,7 +145,8 @@ local commands = {
   end,
 
   LeanHover = function()
-    if require 'lean.config'().lsp.enhanced_handlers.hover then
+    local enhanced = require 'lean.config'().lsp.enhanced_handlers
+    if enhanced and enhanced.hover then
       require 'lean.hover'()
     else
       vim.lsp.buf.hover()
@@ -272,12 +275,12 @@ end
 ---Assumes your `lean.nvim` comes from a `git` repository.
 ---@return string|nil version
 function lean.plugin_version()
-  local this_file = debug.getinfo(1, 'S').source:sub(2)
+  local this_file = assert(debug.getinfo(1, 'S')).source:sub(2)
   local lean_nvim_root = vim.fs.dirname(vim.fs.dirname(vim.fs.dirname(this_file)))
   local git = vim.fs.joinpath(lean_nvim_root, '.git')
   local result = vim.system({ 'git', '--git-dir', git, 'describe', '--tags', '--always' }):wait()
   if result.code == 0 then
-    return vim.trim(result.stdout)
+    return vim.trim(result.stdout or '')
   end
 end
 
@@ -303,23 +306,22 @@ end
 ---directories.
 ---@return string[] paths the current Lean search path
 function lean.current_search_paths()
-  local root = vim.lsp.buf.list_workspace_folders()[1]
-  if not root then
-    root = vim.fn.getcwd()
-  end
+  local root = vim.lsp.buf.list_workspace_folders()[1] or vim.fn.getcwd() --[[@as string]]
 
   local prefix = vim.trim(check_output({ 'lean', '--print-prefix' }, { cwd = root }))
 
   local paths = { vim.fs.joinpath(prefix, 'src/lean') }
   local result = vim.system({ 'lake', 'env' }, { cwd = root }):wait()
   if result.code == 0 then
-    local src_path = result.stdout:match 'LEAN_SRC_PATH=(.-)\n'
-    vim.list_extend(paths, vim.split(src_path, ':'))
+    local src_path = (result.stdout or ''):match 'LEAN_SRC_PATH=(.-)\n'
+    if src_path then
+      vim.list_extend(paths, vim.split(src_path, ':'))
+    end
   end
 
   return vim
     .iter(paths)
-    :map(function(path)
+    :map(function(path) ---@cast path string
       -- Sigh. `vim.fs.joinpath` does not do the right thing with absolute paths.
       -- "Interestingly", while Python and Rust get this right, JS seems not to.
       -- So languages seem to "argue" here. *Obviously* the JS way is wrong.

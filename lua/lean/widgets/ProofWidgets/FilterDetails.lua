@@ -12,8 +12,8 @@ local Html = require 'proofwidgets.html'
 return function(ctx, props)
   local is_filtered = props.initiallyFiltered ~= false
 
-  local body
-  local filter
+  local body ---@type Element
+  local filter ---@type Element
 
   local function refresh()
     body:set_children { Html(is_filtered and props.filtered or props.all, ctx) }

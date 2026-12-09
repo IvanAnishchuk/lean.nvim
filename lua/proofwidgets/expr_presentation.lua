@@ -28,10 +28,11 @@ return function(ctx, expr)
   if err then
     return err
   end
-  local presentations = {}
+  local presentations = {} ---@type ExprPresentationData[]
+  local by_name = {} ---@type table<string, ExprPresentationData>
   for _, each in ipairs(response.presentations) do
     table.insert(presentations, each)
-    presentations[each.name] = each
+    by_name[each.name] = each
   end
   table.insert(presentations, { name = 'none', userName = 'Default' })
 
@@ -49,7 +50,7 @@ return function(ctx, expr)
     if selection.tag == 'auto' then
       return Html(presentations[1].html, ctx)
     elseif selection.name ~= 'none' then
-      return Html(presentations[selection.name].html, ctx)
+      return Html(by_name[selection.name].html, ctx)
     elseif selection.name == 'none' then
       return InteractiveExpr(ctx, expr)
     end
@@ -64,7 +65,7 @@ return function(ctx, expr)
       Element.select(
         presentations,
         {
-          initial = presentations[selection_name],
+          initial = by_name[selection_name],
           format_item = function(item)
             return item.userName
           end,

@@ -38,7 +38,9 @@ local function apply_lean_syntax(buffer, last_line)
     -- it to the included language on success; bracket the include so markdown
     -- remains the buffer's effective syntax for the surrounding doc lines.
     vim.b.current_syntax = nil
-    local ok = pcall(vim.cmd.syntax, { 'include', '@LeanHoverCode', 'syntax/lean.vim' })
+    local ok = pcall(function()
+      vim.cmd.syntax { 'include', '@LeanHoverCode', 'syntax/lean.vim' }
+    end)
     vim.b.current_syntax = 'markdown'
     if not ok then
       return

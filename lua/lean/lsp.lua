@@ -4,6 +4,7 @@
 --- Low-level interaction with the Lean language server.
 ---@brief ]]
 
+---@diagnostic disable-next-line: deprecated -- the new name, `Method`, is missing from neovim 0.11
 local ms = vim.lsp.protocol.Methods
 
 local Buffer = require 'std.nvim.buffer'
@@ -120,6 +121,7 @@ lsp.make_wait_for_ileans_params = uri_and_version_params
 ---@return any result
 function lsp.request(client, method, params)
   return async.wrap(function(handler)
+    ---@diagnostic disable-next-line: param-type-mismatch -- a Lean extension method, unknown to neovim's list
     return client:request(method, params, handler)
   end, 1)()
 end

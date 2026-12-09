@@ -39,6 +39,7 @@ local FLASH_THRESHOLD_NS = 100 * MS
 
 ---Sparkline glyphs from idle (1 event/s) up to thrash (8+ events/s).
 ---Empty buckets render as a space so quiet stretches stay obvious.
+---@type string[]
 local RATE_BARS = { '▁', '▂', '▃', '▄', '▅', '▆', '▇', '█' }
 
 ---Pick the sparkline glyph for a given event count in a 1-second bucket.
@@ -79,7 +80,7 @@ local function refresh_density(records, n, window_ns, sigma_ns)
   for i = 1, n do
     -- Pixel i ↔ wall-clock time linearly between now-window_ns (left) and now (right).
     local pixel_time = now - window_ns * (n - i) / (n - 1)
-    local sum = 0
+    local sum = 0 ---@type number
     for _, record in ipairs(records) do
       local dt = pixel_time - record.timestamp
       if math.abs(dt) < cutoff then
@@ -105,10 +106,11 @@ local function refresh_rate_sparkline_element(values)
 end
 
 ---Format a duration as an Element, dimmed if trivial relative to a total.
----@param ns number the phase duration
+---@param ns? number the phase duration (nothing recorded counts as zero)
 ---@param total? number the reference total (omit to skip relative coloring)
 ---@return Element
 local function duration_element(ns, total)
+  ns = ns or 0
   local formatted = humanize.duration(ns)
   if total and total > 0 then
     local fraction = ns / total

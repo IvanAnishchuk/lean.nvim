@@ -144,7 +144,7 @@ function abbreviations.pick()
     if not entry then
       return
     end
-    local expansion = entry:match('^[^' .. SEPARATOR .. ']*')
+    local expansion = entry:match('^[^' .. SEPARATOR .. ']*') or ''
     local line = vim.api.nvim_buf_get_lines(bufnr, row - 1, row, true)[1] or ''
     -- after the character under the cursor, unless the line is empty
     local at = line == '' and 0 or col + #vim.fn.strcharpart(line:sub(col + 1), 0, 1)
@@ -180,8 +180,8 @@ local abbr_mark_ns = vim.api.nvim_create_namespace 'lean.abbreviations'
 ---@param buffer? integer
 ---@return integer? row1
 ---@return integer col1
----@return integer row2
----@return integer col2
+---@return integer? row2
+---@return integer? col2
 local function get_extmark_range(abbr_ns, id, buffer)
   local row, col, details =
     unpack(vim.api.nvim_buf_get_extmark_by_id(buffer or 0, abbr_ns, id, { details = true }))
@@ -189,7 +189,10 @@ local function get_extmark_range(abbr_ns, id, buffer)
 end
 
 local function _clear_abbr_mark()
-  vim.api.nvim_buf_del_extmark(0, abbr_mark_ns, abbreviations.abbr_mark)
+  local mark = abbreviations.abbr_mark
+  if mark then
+    vim.api.nvim_buf_del_extmark(0, abbr_mark_ns, mark)
+  end
   abbreviations.abbr_mark = nil
   vim.b.cleanup_imaps()
 end
@@ -221,7 +224,7 @@ local function insert_char_pre()
         )
         vim.schedule(function()
           row1, col1, row2, col2 = get_extmark_range(abbr_mark_ns, tmp_extmark)
-          if not row1 then
+          if not row1 or not row2 or not col2 then
             return
           end
           vim.api.nvim_buf_del_extmark(0, abbr_mark_ns, tmp_extmark)
@@ -320,7 +323,11 @@ end
 ---All known abbreviations, including any extra user-configured ones.
 ---@return { [string]: string } abbreviations
 local function all_abbreviations()
-  return vim.tbl_extend('force', abbreviations.load(), require 'lean.config'().abbreviations.extra)
+  return vim.tbl_extend(
+    'force',
+    abbreviations.load(),
+    require 'lean.config'().abbreviations.extra or {}
+  )
 end
 
 ---@param lead string the abbreviation leader
@@ -369,7 +376,7 @@ function abbreviations.convert()
     vim.api.nvim_buf_set_extmark(0, abbr_mark_ns, row1, col1, { end_line = row2, end_col = col2 })
 
   row1, col1, row2, col2 = get_extmark_range(abbr_mark_ns, tmp_extmark)
-  if not row1 or row1 ~= row2 then
+  if not row1 or not row2 or row1 ~= row2 or not col2 then
     return
   end
   vim.api.nvim_buf_del_extmark(0, abbr_mark_ns, tmp_extmark)
@@ -377,13 +384,11 @@ function abbreviations.convert()
   local converted = convert_abbrev(leader(), all_abbreviations(), text)
 
   -- Put the cursor at $CURSOR if it's present, otherwise at the end.
-  local new_cursor_col_shift, _ = converted:find '$CURSOR'
-  if new_cursor_col_shift then
+  local cursor_at = (converted:find '$CURSOR') --[[@as integer?]]
+  if cursor_at then
     converted = converted:gsub('$CURSOR', '')
-    new_cursor_col_shift = new_cursor_col_shift - 1
-  else
-    new_cursor_col_shift = #converted
   end
+  local new_cursor_col_shift = cursor_at and (cursor_at - 1) or #converted ---@type integer
 
   vim.api.nvim_buf_set_text(0, row1, col1, row2, col2, { converted })
   vim.api.nvim_win_set_cursor(0, { row1 + 1, col1 + new_cursor_col_shift })

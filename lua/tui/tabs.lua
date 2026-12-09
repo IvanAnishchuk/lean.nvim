@@ -29,6 +29,8 @@ return function(opts)
   ---@type Element
   local container = Element:new {}
 
+  ---@param body Element|fun(): Element
+  ---@return Element
   local function resolve_body(body)
     if type(body) == 'function' then
       return body()

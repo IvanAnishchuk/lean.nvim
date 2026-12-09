@@ -19,6 +19,7 @@ local inductive = require 'std.inductive'
 ---  - (a subexpression of) the value of one of the let-bound hypotheses; or
 ---  - (a subexpression of) the goal type.
 ---@class GoalLocation: Inductive<GoalLocation>
+---@overload fun(obj: table): GoalLocation
 ---@field with_subexpr_pos fun(self:GoalLocation, pos:SubexprPos):GoalLocation
 local GoalLocation = inductive('GoalLocation', {
   hyp = {
@@ -31,6 +32,7 @@ local GoalLocation = inductive('GoalLocation', {
     ---@param self GoalLocationHypType
     ---@param pos SubexprPos
     with_subexpr_pos = function(self, pos)
+      ---@diagnostic disable-next-line: call-non-callable, undefined-field -- `self` is the constructed value, which `inductive` makes callable
       return self { self[1][1], pos }
     end,
   },
@@ -38,6 +40,7 @@ local GoalLocation = inductive('GoalLocation', {
     ---@param self GoalLocationHypValue
     ---@param pos SubexprPos
     with_subexpr_pos = function(self, pos)
+      ---@diagnostic disable-next-line: call-non-callable, undefined-field -- `self` is the constructed value, which `inductive` makes callable
       return self { self[1][1], pos }
     end,
   },
@@ -45,6 +48,7 @@ local GoalLocation = inductive('GoalLocation', {
     ---@param self GoalLocationTarget
     ---@param pos SubexprPos
     with_subexpr_pos = function(self, pos)
+      ---@diagnostic disable-next-line: call-non-callable -- `self` is the constructed value, which `inductive` makes callable
       return self(pos)
     end,
   },

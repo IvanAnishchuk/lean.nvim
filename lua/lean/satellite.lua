@@ -38,6 +38,7 @@ local SYMBOL = '│'
 local HIGHLIGHT = 'leanProgressBar'
 
 ---@type Satellite.Handler
+---@diagnostic disable-next-line: missing-fields -- satellite fills in the rest when the handler is registered
 local handler = {
   name = 'lean.nvim',
 }

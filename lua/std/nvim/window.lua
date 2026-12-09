@@ -62,7 +62,7 @@ function Window:split(opts)
 
   local config = { win = self.id, split = direction }
   local bufnr = opts.buffer and opts.buffer.bufnr or 0
-  local id = vim.api.nvim_open_win(bufnr, opts.enter, config)
+  local id = vim.api.nvim_open_win(bufnr, opts.enter or false, config)
   return Window:from_id(id)
 end
 

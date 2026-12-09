@@ -130,7 +130,7 @@ end
 ---@param a number
 ---@param b number
 ---@return boolean
-function Histogram:values_are_equivalent(a, b) -- luacheck: no unused args
+function Histogram.values_are_equivalent(_, a, b)
   return bucket_for(math.floor(math.max(0, a))) == bucket_for(math.floor(math.max(0, b)))
 end
 
@@ -180,7 +180,7 @@ function Histogram:percentiles()
   if self._total == 0 then
     return {}
   end
-  local result = {}
+  local result = {} ---@type number[]
   local cumulative = 0
   local next_pct = 1
   local target = math.ceil(self._total * next_pct / 100)

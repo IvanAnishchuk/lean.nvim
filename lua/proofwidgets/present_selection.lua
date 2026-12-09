@@ -7,7 +7,7 @@ local ExprPresentation = require 'proofwidgets.expr_presentation'
 return function(ctx, loc)
   local goal = ctx:goal_with_mvar_id(loc.mvarId)
   if not goal then
-    return {}
+    return Element:new {}
   end
   local params = { locations = { { goal.ctx, loc } } }
   local response, err = ctx:rpc_call('ProofWidgets.goalsLocationsToExprs', params)

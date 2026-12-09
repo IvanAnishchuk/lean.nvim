@@ -49,7 +49,7 @@ local function render_details(self, value, ctx, opts)
         end)
         :totable()
     else
-      table.insert(body_elements, self(child, ctx, opts))
+      table.insert(body_elements, self(child --[[@as Html]], ctx, opts))
     end
   end
 
@@ -201,7 +201,7 @@ local Html = inductive('Html', {
 
   ---@param value { [1]: string, [2]: [string, any][], [3]: Html[] }
   ---@param ctx RenderContext
-  ---@param opts? { in_pre: boolean, list_depth: integer }
+  ---@param opts? table `in_pre` (boolean) and `list_depth` (integer)
   ---@return Element
   element = function(self, value, ctx, opts)
     local tag, raw_attrs, children = unpack(value)
@@ -262,7 +262,7 @@ local Html = inductive('Html', {
           return self(child, ctx, opts)
         end)
         :totable()
-      result = Tag[tag](elements, attrs, current_opts)
+      result = Tag[tag](elements, attrs, current_opts --[[@as { list_depth: integer }?]])
     end
 
     -- Apply inline styles from any element's style attribute.

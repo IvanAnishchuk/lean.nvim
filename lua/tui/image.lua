@@ -21,6 +21,7 @@ local function png_dimensions(data)
     return nil
   end
   -- IHDR chunk: bytes 17-24 contain width and height as 4-byte big-endian.
+  ---@return integer
   local function u32(offset)
     local a, b, c, d = data:byte(offset, offset + 3)
     return a * 16777216 + b * 65536 + c * 256 + d
@@ -30,12 +31,15 @@ end
 
 ---LRU cache of image overlays, keyed by caller-provided string.
 local CACHE_SIZE = 64
-local cache = {} ---@type table<string, ImageOverlay>
+---What `image.decode` returns: an overlay whose size is known only for PNGs.
+---@alias DecodedImage { data: string, width: integer?, height: integer?, format: integer }
+
+local cache = {} ---@type table<string, DecodedImage>
 local cache_order = {} ---@type string[]
 
 ---Store an overlay in the cache, evicting the oldest entry if full.
 ---@param key string
----@param overlay ImageOverlay
+---@param overlay DecodedImage
 local function cache_put(key, overlay)
   if cache[key] then
     return
@@ -54,7 +58,7 @@ end
 ---Results are cached by src string.
 ---
 ---@param src string the src attribute value
----@return { data: string, width: integer?, height: integer?, format: integer }? decoded
+---@return DecodedImage? decoded
 ---@return string? reason on failure
 function image.decode(src)
   if src:match '^https?://' then
@@ -94,7 +98,7 @@ end
 function image.from_pixels(key, pixels, width, height)
   local cached = cache[key]
   if cached then
-    return cached
+    return cached --[[@as ImageOverlay]] -- stored by this function, so it has a size
   end
   local overlay =
     { data = ffi.string(pixels, width * height * 4), width = width, height = height, format = 32 }

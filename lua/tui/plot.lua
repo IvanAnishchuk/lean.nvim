@@ -28,7 +28,7 @@ local LINE_THICKNESS = 2
 local Y_MARGIN = 0.1 -- 10% padding above and below data range
 
 ---Set a single pixel in an RGBA buffer (bounds-checked).
----@param buf ffi.cdata*
+---@param buf integer[] a `uint8_t[]` cdata
 ---@param w integer image width
 ---@param h integer image height
 ---@param x integer 0-indexed
@@ -200,7 +200,7 @@ end
 ---Data is an array of y-values; x is implied as the array index.
 ---Returns nil if kitty graphics are unavailable.
 ---@param data number[]
----@param opts? { width?: integer, height?: integer, columns?: integer, x_markers?: { position: number, label: string }[] }
+---@param opts? { width?: integer, height?: integer, columns?: integer, x_markers?: { position?: number, label?: string, [1]?: number, [2]?: string }[] }
 ---@return Element?
 function plot.scatter(data, opts)
   if not kitty.available() or #data < 2 then
@@ -256,8 +256,8 @@ function plot.scatter(data, opts)
   local label_columns = {}
   if opts.x_markers then
     for _, marker in ipairs(opts.x_markers) do
-      local pos = marker.position or marker[1]
-      local label = marker.label or marker[2]
+      local pos = marker.position or marker[1] --[[@as number]]
+      local label = marker.label or marker[2] --[[@as string]]
       if pos >= 1 and pos <= n then
         local px = map_value(pos, 1, n, plot_left, plot_right)
         dashed_vline(buf, w, h, px, plot_top, plot_bottom - 1, COLOR_GRID)
@@ -325,7 +325,10 @@ function plot.scatter(data, opts)
   local cursor = 0
   for _, lbl in ipairs(label_columns) do
     -- Center the label on the gridline column.
-    local start = math.max(cursor, lbl.col - math.floor(#lbl.text / 2))
+    local start = (lbl.col - math.floor(#lbl.text / 2)) --[[@as integer]]
+    if start < cursor then
+      start = cursor
+    end
     if start > cursor then
       table.insert(parts, string.rep(' ', start - cursor))
     end
@@ -486,7 +489,10 @@ function plot.percentile_distribution(histogram, opts)
   local parts = {}
   local cursor = 0
   for _, lbl in ipairs(label_columns) do
-    local start = math.max(cursor, lbl.col - math.floor(#lbl.text / 2))
+    local start = (lbl.col - math.floor(#lbl.text / 2)) --[[@as integer]]
+    if start < cursor then
+      start = cursor
+    end
     if start + #lbl.text > max_col then
       break
     end

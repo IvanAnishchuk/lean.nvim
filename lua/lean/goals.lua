@@ -48,6 +48,7 @@ function goals.at(sess)
   -- may have swapped to a new session on retry, in which case the refs
   -- in `result` are from the new one, not from `current_session`.
   cache[buffer.bufnr] = {
+    ---@diagnostic disable-next-line: preferred-local-alias -- deliberately read again, see above
     session = sess.sess,
     tick = tick,
     position = params.position,

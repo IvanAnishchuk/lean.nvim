@@ -74,6 +74,10 @@ local diagnostic = {
 vim.api.nvim_set_hl(0, 'leanUnsolvedGoals', { default = true, link = 'DiagnosticInfo' })
 vim.api.nvim_set_hl(0, 'leanGoalsAccomplishedSign', { default = true, link = 'DiagnosticInfo' })
 
+---The first letter of each severity's name, indexed by `vim.diagnostic.severity`.
+---@type table<integer, string>
+local SEVERITY_INITIALS = { 'E', 'W', 'I', 'H' }
+
 ---Get the sign character for a given severity.
 ---
 ---Respects the user's `vim.diagnostic.config().signs.text` if set,
@@ -91,8 +95,7 @@ local function severity_sign(severity, signs_text)
       return text
     end
   end
-  local name = vim.diagnostic.severity[severity]
-  return name and name:sub(1, 1) or 'E'
+  return SEVERITY_INITIALS[severity] or 'E'
 end
 
 ---Characters used for multi-line full-range indicators.
@@ -189,15 +192,16 @@ function diagnostic.leanls_to_vim(diagnostics, bufnr, client_id)
     local start_row, start_col, end_row, end_col = diagnostic.byterange_of(bufnr, diag)
     ---@type vim.Diagnostic
     return {
+      bufnr = bufnr,
       lnum = start_row,
       col = start_col,
       end_lnum = end_row,
       end_col = end_col,
-      severity = std.severity_lsp_to_vim(diag.severity),
+      severity = std.severity_lsp_to_vim(diag.severity) or vim.diagnostic.severity.ERROR,
       message = diag.message,
       source = diag.source,
       code = diag.code,
-      _tags = std.tags_lsp_to_vim(diag, client_id),
+      _tags = std.tags_lsp_to_vim(diag --[[@as lsp.Diagnostic]], client_id),
       user_data = { lsp = diag },
     }
   end, diagnostics)
@@ -234,7 +238,8 @@ function diagnostic.render_signs(buffer, diagnostics)
   local signs_text = type(signs_config.signs) == 'table' and signs_config.signs.text or nil
 
   for _, diag in ipairs(diagnostics) do
-    local severity = std.severity_lsp_to_vim(diag.severity)
+    -- LSP: a diagnostic without a severity is up to the client; treat it as an error.
+    local severity = std.severity_lsp_to_vim(diag.severity) or vim.diagnostic.severity.ERROR
     local hl = severity_sign_hl[severity] or severity_sign_hl[vim.diagnostic.severity.ERROR]
     local priority = severity_priority[severity] or severity_priority[vim.diagnostic.severity.ERROR]
 
@@ -248,8 +253,9 @@ function diagnostic.render_signs(buffer, diagnostics)
 
     local ok = pcall(function()
       if has_full_range then
-        local start_pos = std.position_to_byte0(diag.fullRange.start, buffer.bufnr)
-        local end_pos = std.position_to_byte0(diag.fullRange['end'], buffer.bufnr)
+        local full_range = assert(diag.fullRange)
+        local start_pos = std.position_to_byte0(full_range.start, buffer.bufnr)
+        local end_pos = std.position_to_byte0(full_range['end'], buffer.bufnr)
 
         local start_line = start_pos[1]
         local end_line = end_pos[1]

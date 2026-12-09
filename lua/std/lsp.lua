@@ -86,7 +86,8 @@ end
 -- the below comes from there / is required for assembling vim.Diagnostic
 -- objects out of LSP responses
 
----@param severity lsp.DiagnosticSeverity
+---@param severity? lsp.DiagnosticSeverity|string
+---@return vim.diagnostic.Severity?
 function lsp.severity_lsp_to_vim(severity)
   if type(severity) == 'string' then
     severity = vim.lsp.protocol.DiagnosticSeverity[severity] ---@type integer

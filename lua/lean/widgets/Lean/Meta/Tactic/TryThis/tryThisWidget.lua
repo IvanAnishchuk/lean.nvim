@@ -15,9 +15,10 @@ local Element = require('lean.tui').Element
 ---@param props LegacyTryThisParams
 return function(ctx, props)
   local blocks = vim.iter(ipairs(props.suggestions)):map(function(i, each)
-    local children = {
-      i ~= 1 and Element.plain '\n' or nil,
-    }
+    local children = {} ---@type Element[]
+    if i ~= 1 then
+      table.insert(children, Element.plain '\n')
+    end
     if each.preInfo then
       table.insert(children, Element:new { text = each.preInfo })
     end

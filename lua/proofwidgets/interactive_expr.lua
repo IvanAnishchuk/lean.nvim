@@ -15,7 +15,7 @@ return function(ctx, expr)
     async.run(function()
       local response, err = ctx:rpc_call('ProofWidgets.ppExprTagged', { expr = expr })
       if err then
-        return err
+        return
       end
       element:set_children { InteractiveCode(response, ctx:subsession()) }
     end)
