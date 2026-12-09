@@ -39,7 +39,7 @@ lean.use_suggested_mappings({bufnr?})              *lean.use_suggested_mappings*
     To prefer different keys, map your own LHS to the same `<Plug>` name.
 
     Parameters: ~
-        {bufnr?}  (number)  the bufnr to enable mappings in, defaulting to 0
+        {bufnr?}  (integer)  the bufnr to enable mappings in, defaulting to 0
 
 
 lean.current_search_paths()                          *lean.current_search_paths*
@@ -412,7 +412,7 @@ lsp.client_for({bufnr?})                                        *lsp.client_for*
     Find the `vim.lsp.Client` attached to the given buffer.
 
     Parameters: ~
-        {bufnr?}  (number)  @return vim.lsp.Client?
+        {bufnr?}  (integer)  @return vim.lsp.Client?
 
 
 lsp.goals_accomplished_at({params})                  *lsp.goals_accomplished_at*
@@ -442,7 +442,7 @@ lsp.restart_file({bufnr?})                                    *lsp.restart_file*
     See e.g. https://github.com/leanprover/lean4/blob/master/src/Lean/Server/README.md#recompilation-of-opened-files
 
     Parameters: ~
-        {bufnr?}  (number)
+        {bufnr?}  (integer)
 
 
 WaitForDiagnosticsParams                              *WaitForDiagnosticsParams*
@@ -532,9 +532,9 @@ module_hierarchy.prepare({bufnr?})                    *module_hierarchy.prepare*
     Get the module corresponding to a buffer's file.
 
     Parameters: ~
-        {bufnr?}  (number)  the buffer number, defaulting to 0
-                            @return LeanModule? module
-                            @return string? err
+        {bufnr?}  (integer)  the buffer number, defaulting to 0
+                             @return LeanModule? module
+                             @return string? err
 
 
 module_hierarchy.imports({module}, {bufnr?})          *module_hierarchy.imports*
@@ -542,7 +542,7 @@ module_hierarchy.imports({module}, {bufnr?})          *module_hierarchy.imports*
 
     Parameters: ~
         {module}  (LeanModule)  the module to query
-        {bufnr?}  (number)      a buffer attached to the relevant LSP client
+        {bufnr?}  (integer)     a buffer attached to the relevant LSP client
                                 @return LeanImport[]? imports
                                 @return string? err
 
@@ -552,7 +552,7 @@ module_hierarchy.imported_by({module}, {bufnr?})  *module_hierarchy.imported_by*
 
     Parameters: ~
         {module}  (LeanModule)  the module to query
-        {bufnr?}  (number)      a buffer attached to the relevant LSP client
+        {bufnr?}  (integer)     a buffer attached to the relevant LSP client
                                 @return LeanImport[]? imports
                                 @return string? err
 
@@ -679,7 +679,7 @@ diagnostic.lsp_diagnostics({opts?}, {bufnr?})       *diagnostic.lsp_diagnostics*
 
     Parameters: ~
         {opts?}   (table)
-        {bufnr?}  (number)  buffer handle or 0 for current, defaults to current
+        {bufnr?}  (integer)  buffer handle or 0 for current, defaults to current
 
     Returns: ~
         (vim.Diagnostic[])  the relevant Lean diagnostics
