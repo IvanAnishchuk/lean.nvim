@@ -124,7 +124,9 @@ function abbreviations.pick()
     local at = line == '' and 0 or col + #vim.fn.strcharpart(line:sub(col + 1), 0, 1)
     vim.api.nvim_buf_set_text(bufnr, row - 1, at, row - 1, at, { expansion })
     if vim.api.nvim_win_is_valid(window) then
-      vim.api.nvim_win_set_cursor(window, { row, at + #expansion - 1 })
+      -- on (the first byte of) the last character inserted
+      local last = vim.fn.strcharpart(expansion, vim.fn.strchars(expansion) - 1)
+      vim.api.nvim_win_set_cursor(window, { row, at + #expansion - #last })
     end
   end
 
