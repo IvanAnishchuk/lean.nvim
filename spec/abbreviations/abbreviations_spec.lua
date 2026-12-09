@@ -156,6 +156,66 @@ describe('unicode abbreviation expansion', function()
     )
   end)
 
+  describe('with mappings disabled', function()
+    ---Run a test with some abbreviation mappings configuration.
+    local function with_mappings(mappings, callback)
+      return helpers.clean_buffer(function()
+        local previous = vim.g.lean_config
+        vim.g.lean_config =
+          vim.tbl_deep_extend('force', previous, { abbreviations = { mappings = mappings } })
+        local ok, err = pcall(callback)
+        vim.g.lean_config = previous
+        assert(ok, err)
+      end)
+    end
+
+    it(
+      'leaves <Tab> to an existing mapping',
+      with_mappings({ ['<Tab>'] = false }, function()
+        vim.b.tabs = 0
+        vim.keymap.set('i', '<Tab>', function()
+          vim.b.tabs = vim.b.tabs + 1
+        end, { buffer = 0 })
+
+        helpers.insert [[\e<Tab>]]
+        assert.are.same(1, vim.b.tabs)
+        -- ... and still converts on leaving insert mode
+        assert.contents.are [[ε]]
+
+        vim.keymap.del('i', '<Tab>', { buffer = 0 })
+      end)
+    )
+
+    it(
+      'still converts on <CR> when only <Tab> is disabled',
+      with_mappings({ ['<Tab>'] = false }, function()
+        helpers.insert [[\e<CR>]]
+        wait_for_expansion()
+        assert.contents.are 'ε\n'
+      end)
+    )
+
+    it(
+      'binds nothing when disabled entirely',
+      with_mappings(false, function()
+        helpers.insert [[\e]]
+        assert.contents.are [[ε]]
+        helpers.feed [[cc\]]
+        assert.is.equal(0, #vim.api.nvim_buf_get_keymap(0, 'i'))
+        helpers.feed [[<Esc>]]
+      end)
+    )
+
+    it(
+      'still converts on <Space> when disabled entirely',
+      with_mappings(false, function()
+        helpers.insert [[\e<Space>]]
+        wait_for_expansion()
+        assert.contents.are [[ε ]]
+      end)
+    )
+  end)
+
   -- Really this needs to place the cursor too, but for now we just strip
   it(
     'handles placing the $CURSOR',
