@@ -316,7 +316,7 @@ function Instrumentation:debug_element(opts)
       Table.row { Element.plain 'p99.9', duration_element(histogram:value_at_quantile(99.9)) },
       Table.row { Element.plain 'max', duration_element(histogram:max()) },
     }
-    return assert(Element:concat({
+    local joined = assert(Element:concat({
       Element.plain(('Aggregate (%d refreshes)'):format(count)),
       Graphic(function()
         return percentile_distribution(histogram, { columns = columns })
@@ -324,6 +324,7 @@ function Instrumentation:debug_element(opts)
         return Table.render(summary_rows)
       end),
     }, '\n'))
+    return joined
   end
 
   ---@return Element
@@ -346,7 +347,8 @@ function Instrumentation:debug_element(opts)
         end)
       )
     end
-    return assert(Element:concat(body_children, '\n'))
+    local joined = assert(Element:concat(body_children, '\n'))
+    return joined
   end
 
   table.insert(children, Element.EMPTY)
@@ -362,7 +364,8 @@ function Instrumentation:debug_element(opts)
     }
   )
 
-  return assert(Element:concat(children, '\n'))
+  local joined = assert(Element:concat(children, '\n'))
+  return joined
 end
 
 return Instrumentation

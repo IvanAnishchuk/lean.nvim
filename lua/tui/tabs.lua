@@ -109,12 +109,13 @@ return function(opts)
     -- when entering it. Without this, if the preceding sibling was a block
     -- element, the inactive top's leading whitespace gets dropped as
     -- "decorative" — pulling the active tab's box to column 0.
-    return assert(Element:concat({
+    local strip = assert(Element:concat({
       Element:new { children = top },
       Element:new { children = middle },
       Element:new { children = bottom },
       resolve_body(tabs[active].body),
     }, '\n', { is_block = true }))
+    return strip
   end
 
   container:set_children { layout() }

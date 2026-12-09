@@ -27,7 +27,8 @@ function Wait:for_lsp()
     client = lsp.client_for(0)
     return client and client.initialized or false
   end)
-  return assert(client)
+  local ready = assert(client)
+  return ready
 end
 
 ---Wait until the server finishes processing the cursor position.
