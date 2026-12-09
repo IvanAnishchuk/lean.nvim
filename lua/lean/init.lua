@@ -102,6 +102,11 @@ local lean = {
       { desc = 'Show how to type the unicode character under the cursor.' },
     },
     {
+      '<LocalLeader>l',
+      'LeanLoogle',
+      { desc = 'Search Loogle, inserting the name of the chosen result.' },
+    },
+    {
       '<LocalLeader>r',
       'LeanRestartFile',
       { desc = 'Restart the Lean server for the current file.' },
@@ -242,6 +247,9 @@ function lean.init()
   for name, fn in pairs(commands) do
     vim.api.nvim_create_user_command(name, fn, {})
   end
+  vim.api.nvim_create_user_command('LeanLoogle', function(opts)
+    require('lean.loogle').pick(opts.args)
+  end, { nargs = '*', desc = 'Search Loogle, inserting the name of the chosen result.' })
 end
 
 ---Try to find what version of `lean.nvim` this is.

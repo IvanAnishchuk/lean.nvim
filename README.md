@@ -90,6 +90,7 @@ It is undoubtedly the case that `lean.nvim` would not be as featureful without t
 
 - [vim-matchup](https://github.com/andymass/vim-matchup) definitions for Lean
 - [switch.vim](https://github.com/AndrewRadev/switch.vim/) base definitions for Lean
+- `:LeanLoogle [query]` searches [Loogle](https://loogle.lean-lang.org), listing the results in [fzf-lua](https://github.com/ibhagwan/fzf-lua) if it is present (and via `vim.ui.select` otherwise).
 - If [telescope.nvim](https://github.com/nvim-telescope/telescope.nvim) is present, a `:Telescope loogle` command is available as a frontend for the [Loogle](https://loogle.lean-lang.org) JSON API.
 - [Semantic highlighting](https://leanprover.github.io/lean4/doc/semantic_highlighting.html) support -- see the [manual](https://github.com/Julian/lean.nvim/wiki/The-lean.nvim-Manual#syntax-highlighting) for full details and the [wiki](https://github.com/Julian/lean.nvim/wiki/Configuring-&-Extending#semantic-highlighting) for a sample color scheme setup
 - Simple snippets (in [VSCode-compatible format](https://code.visualstudio.com/docs/editor/userdefinedsnippets#_snippet-syntax), usable with e.g. [vim-vsnip](https://github.com/hrsh7th/vim-vsnip))
