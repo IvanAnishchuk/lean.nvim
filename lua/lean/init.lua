@@ -102,6 +102,11 @@ local lean = {
       { desc = 'Show how to type the unicode character under the cursor.' },
     },
     {
+      '<LocalLeader>a',
+      'LeanAbbreviationsPick',
+      { desc = 'Search the abbreviations, inserting the chosen one.' },
+    },
+    {
       '<LocalLeader>r',
       'LeanRestartFile',
       { desc = 'Restart the Lean server for the current file.' },
@@ -190,6 +195,9 @@ local commands = {
 
   LeanAbbreviationsReverseLookup = function()
     require('lean.abbreviations').show_reverse_lookup()
+  end,
+  LeanAbbreviationsPick = function()
+    require('lean.abbreviations').pick()
   end,
 
   LeanSorryFill = function()
