@@ -226,7 +226,7 @@ local function no_selection_help()
     )
   end
   table.insert(parts, Element.plain 'in the infoview to select expressions in the goal.')
-  return Element:concat(parts, ' ')
+  return assert(Element:concat(parts, ' '))
 end
 
 ---A wrapper for widgets which interact with selected locations.

@@ -13,6 +13,6 @@ return widgets.panel(function(ctx, params)
   )
   return Element:foldable {
     title = Element.title 'Selected expressions:',
-    body = { Element:concat(elements:totable(), '\n') },
+    body = Element:joined(elements:totable(), '\n'),
   }
 end)

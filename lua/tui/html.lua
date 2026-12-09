@@ -265,7 +265,7 @@ function html.Tag.ul(children, _attrs, opts)
   return Element:new {
     is_block = true,
     margin = depth == 0 and 1 or 0,
-    children = { Element:concat(items, '\n') },
+    children = Element:joined(items, '\n'),
   }
 end
 
@@ -288,7 +288,7 @@ function html.Tag.ol(children, attrs, opts)
   return Element:new {
     is_block = true,
     margin = depth == 0 and 1 or 0,
-    children = { Element:concat(items, '\n') },
+    children = Element:joined(items, '\n'),
   }
 end
 

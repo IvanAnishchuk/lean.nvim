@@ -30,6 +30,6 @@ return function(ctx, props)
   return Element:foldable {
     title = Element.title 'Graph',
     gap = 1,
-    body = { Element:concat(children, '\n') },
+    body = Element:joined(children, '\n'),
   }
 end

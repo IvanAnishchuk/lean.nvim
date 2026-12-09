@@ -90,11 +90,11 @@ local function to_hypothesis_element(hyp, mvar_id, opts, sess, locations)
   local element = Element:new {
     name = 'hyp',
     children = {
-      Element:concat(names, ' ', {
+      assert(Element:concat(names, ' ', {
         hlgroups = hyp.isInserted and { 'leanInfoHypNameInserted' } or hyp.isRemoved and {
           'leanInfoHypNameRemoved',
         } or nil,
-      }),
+      })),
       Element.plain ' : ',
       InteractiveCode(hyp.type, sess, type_locations),
     },
@@ -242,7 +242,7 @@ function interactive_goal.Goals(goals, sess, locations, view_options)
   local children = vim.iter(goals):map(function(goal)
     return interactive_goal.Goal(goal, sess, locations, view_options)
   end)
-  return { Element:concat(children:totable(), '\n\n') }
+  return Element:joined(children:totable(), '\n\n')
 end
 
 ---The current (term) goal state.
