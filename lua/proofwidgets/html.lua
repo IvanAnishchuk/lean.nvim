@@ -56,7 +56,7 @@ local function render_details(self, value, ctx, opts)
   return Element:foldable {
     title = Element:new {
       hlgroups = { 'tui.html.summary' },
-      children = summary_children or { Element.text 'Details' },
+      children = summary_children or { Element.plain 'Details' },
     },
     body = body_elements,
     open = initially_open,

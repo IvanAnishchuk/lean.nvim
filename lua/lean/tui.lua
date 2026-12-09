@@ -33,17 +33,15 @@ local OverlayState = {} -- its methods come after BufRenderer
 ---(because we can likely represent the default key for each event here
 ---somehow).
 ---@alias ElementEvent
----| '"click"'     # Click on the element.
----| '"select"'    # Select or unselect (ctrl+click) an element
----
----| '"clear"'     # Clear the element.
----| '"clear_all"' # Clear the element and all "related" ones.
----
----| '"goto_last_window"' # Move the cursor to the last window it was in.
----
----| '"go_to_def"' # Go to the definition of the element contents.
----| '"go_to_decl"' # Go to the declaration of the element contents.
----| '"go_to_type"' # Go to the type definition of the element contents.
+---| 'click'     # Click on the element.
+---| 'select'    # Select or unselect (ctrl+click) an element
+---| 'clear'     # Clear the element.
+---| 'clear_all' # Clear the element and all "related" ones.
+---| 'goto_last_window' # Move the cursor to the last window it was in.
+---| 'go_to_def' # Go to the definition of the element contents.
+---| 'go_to_decl' # Go to the declaration of the element contents.
+---| 'go_to_type' # Go to the type definition of the element contents.
+---| string # Any other event name an element's `events` table defines.
 
 ---@alias EventCallbacks { [ElementEvent]: fun(ctx: ElementEventContext, ...:any):boolean? }
 
@@ -1922,7 +1920,7 @@ end
 ---Create a plain text Element.
 ---@param str string
 ---@return Element
-function Element.text(str)
+function Element.plain(str)
   return Element:new { text = str }
 end
 

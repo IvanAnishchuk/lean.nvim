@@ -15,7 +15,7 @@ return function(ctx, props)
   end
 
   if #children == 0 then
-    return Element.text '[Penrose diagram]'
+    return Element.plain '[Penrose diagram]'
   end
 
   return Element:foldable {

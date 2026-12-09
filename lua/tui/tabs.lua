@@ -61,8 +61,8 @@ return function(opts)
       if i == active then
         local left = (i == 1) and '╰' or '┴'
         local right = (i == n) and '╯' or '┴'
-        table.insert(top, Element.text('╭' .. string.rep('─', w + 2) .. '╮'))
-        table.insert(middle, Element.text '│ ')
+        table.insert(top, Element.plain('╭' .. string.rep('─', w + 2) .. '╮'))
+        table.insert(middle, Element.plain '│ ')
         table.insert(
           middle,
           Element:new {
@@ -70,12 +70,12 @@ return function(opts)
             hlgroups = { 'tui.tabs.active' },
           }
         )
-        table.insert(middle, Element.text ' │')
-        table.insert(bottom, Element.text(left .. string.rep('─', w + 2) .. right))
+        table.insert(middle, Element.plain ' │')
+        table.insert(bottom, Element.plain(left .. string.rep('─', w + 2) .. right))
       else
         local idx = i
-        table.insert(top, Element.text(string.rep(' ', w + 4)))
-        table.insert(middle, Element.text '  ')
+        table.insert(top, Element.plain(string.rep(' ', w + 4)))
+        table.insert(middle, Element.plain '  ')
         table.insert(
           middle,
           Element:new {
@@ -92,8 +92,8 @@ return function(opts)
             },
           }
         )
-        table.insert(middle, Element.text '  ')
-        table.insert(bottom, Element.text(string.rep('─', w + 4)))
+        table.insert(middle, Element.plain '  ')
+        table.insert(bottom, Element.plain(string.rep('─', w + 4)))
       end
     end
 

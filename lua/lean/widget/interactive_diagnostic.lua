@@ -44,7 +44,7 @@ local function render_trace(trace, sess, parent_cls, tagged_text_renderer)
     children = {
       Element:new { text = ('[%s] '):format(abbr_cls) },
       tagged_text_renderer(trace.msg, sess),
-      Element.text '\n',
+      Element.plain '\n',
     },
   }
 
@@ -154,7 +154,7 @@ interactive_diagnostic.is_trace_message = interactive_diagnostic.TaggedTextMsgEm
   end,
 }
 
----@alias HighlightedMsgEmbed MsgEmbedExpr | MsgEmbedGoal | MsgEmbedWidget | MsgEmbedTrace | '"highlighted"'
+---@alias HighlightedMsgEmbed MsgEmbedExpr | MsgEmbedGoal | MsgEmbedWidget | MsgEmbedTrace | 'highlighted'
 
 ---Dispatch a MsgEmbed using the highlighted variants of each renderer.
 local render_highlighted_msg_embed = interactive_diagnostic.MsgEmbed:match {

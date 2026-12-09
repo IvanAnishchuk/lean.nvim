@@ -26,7 +26,7 @@ local lsp = {
 ---@field lean? LeanClientCapabilities
 
 ---Find the `vim.lsp.Client` attached to the given buffer.
----@param bufnr? number
+---@param bufnr? integer
 ---@return vim.lsp.Client?
 function lsp.client_for(bufnr)
   local clients = vim.lsp.get_clients { name = 'leanls', bufnr = bufnr or 0 }
@@ -60,7 +60,7 @@ end
 
 ---Restart the Lean server for an open Lean 4 file.
 ---See e.g. https://github.com/leanprover/lean4/blob/master/src/Lean/Server/README.md#recompilation-of-opened-files
----@param bufnr? number
+---@param bufnr? integer
 function lsp.restart_file(bufnr)
   bufnr = bufnr or 0
   local client = lsp.client_for(bufnr)
@@ -95,7 +95,7 @@ end
 ---@field uri? lsp.DocumentUri
 ---@field version? number
 
----@param bufnr? number
+---@param bufnr? integer
 local function uri_and_version_params(bufnr)
   bufnr = bufnr or vim.api.nvim_get_current_buf()
   return {

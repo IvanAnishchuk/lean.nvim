@@ -40,7 +40,7 @@ local function focuses_at(str, position)
 end
 
 ---Find where a sorry starts if one exists at the given position.
----@param linenr number
+---@param linenr integer
 ---@param position integer
 ---@return integer?
 local function sorry_at(linenr, position)
@@ -54,7 +54,7 @@ local function sorry_at(linenr, position)
 end
 
 ---Is the given line within a Lean enclosed bracket?
----@param linenr number
+---@param linenr integer
 ---@param position integer
 ---@return boolean
 local function is_enclosed(linenr, position)
@@ -64,7 +64,7 @@ local function is_enclosed(linenr, position)
 end
 
 ---Is the given line within a Lean comment (normal or block)?
----@param linenr number
+---@param linenr integer
 ---@return boolean
 local function is_comment(linenr)
   local syntax = vim.inspect_pos(0, linenr, 0).syntax[1]
@@ -72,7 +72,7 @@ local function is_comment(linenr)
 end
 
 ---Is the given line the docstring or attribute before a new declaration?
----@param linenr number
+---@param linenr integer
 ---@return boolean
 local function is_declaration_args(linenr)
   local syntax = vim.inspect_pos(0, linenr, 0).syntax[1]

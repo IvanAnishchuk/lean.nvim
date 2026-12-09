@@ -69,7 +69,7 @@ end
 local METHOD_NOT_FOUND = -32601
 
 ---Send a module-hierarchy LSP request.
----@param bufnr number
+---@param bufnr integer
 ---@param method string
 ---@param params table
 ---@return any? result
@@ -90,7 +90,7 @@ local function request(bufnr, method, params)
 end
 
 ---Get the module corresponding to a buffer's file.
----@param bufnr? number the buffer number, defaulting to 0
+---@param bufnr? integer the buffer number, defaulting to 0
 ---@return LeanModule? module
 ---@return string? err
 function module_hierarchy.prepare(bufnr)
@@ -102,7 +102,7 @@ end
 
 ---Get the imports of a module.
 ---@param module LeanModule the module to query
----@param bufnr? number a buffer attached to the relevant LSP client
+---@param bufnr? integer a buffer attached to the relevant LSP client
 ---@return LeanImport[]? imports
 ---@return string? err
 function module_hierarchy.imports(module, bufnr)
@@ -111,7 +111,7 @@ end
 
 ---Get the modules that import a given module.
 ---@param module LeanModule the module to query
----@param bufnr? number a buffer attached to the relevant LSP client
+---@param bufnr? integer a buffer attached to the relevant LSP client
 ---@return LeanImport[]? imports
 ---@return string? err
 function module_hierarchy.imported_by(module, bufnr)
@@ -122,8 +122,8 @@ local INDENT = '  '
 
 ---Build a foldable tree node for a module and its (lazily-fetched) children.
 ---@param mod LeanModule
----@param fetch fun(module: LeanModule, bufnr?: number): LeanImport[]?, string?
----@param bufnr number
+---@param fetch fun(module: LeanModule, bufnr?: integer): LeanImport[]?, string?
+---@param bufnr integer
 ---@param open_in fun(uri: lsp.DocumentUri) opens the given module file in the source window
 ---@param depth integer nesting depth (root is 0); used for indentation
 ---@param description? string annotation shown to the right (e.g. "[private]")

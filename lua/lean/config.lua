@@ -22,6 +22,9 @@
 ---@field debug? lean.debug.Config developer options for debugging and introspection
 
 ---@class lean.MergedConfig: lean.Config
+---@field abbreviations lean.abbreviations.Config abbreviaton configuration
+---@field lsp lean.lsp.Config language server configuration
+---@field signs lean.diagnostic.SignsConfig diagnostic sign column configuration
 ---@field ft lean.ft.MergedConfig filetype configuration
 ---@field goal_markers lean.goal_markers.Config characters to use for denoting goal markers
 ---@field graphics lean.graphics.Config terminal graphics configuration

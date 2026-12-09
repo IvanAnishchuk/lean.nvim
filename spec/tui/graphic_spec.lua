@@ -12,10 +12,10 @@ describe('tui.graphic', function()
     local fallback_called = false
     local el = Graphic(function()
       graphical_called = true
-      return Element.text 'graphic'
+      return Element.plain 'graphic'
     end, function()
       fallback_called = true
-      return Element.text 'fallback'
+      return Element.plain 'fallback'
     end)
     assert.is.equal('graphic', el:to_string())
     assert.is_true(graphical_called)
@@ -30,9 +30,9 @@ describe('tui.graphic', function()
     local graphical_called = false
     local el = Graphic(function()
       graphical_called = true
-      return Element.text 'graphic'
+      return Element.plain 'graphic'
     end, function()
-      return Element.text 'fallback'
+      return Element.plain 'fallback'
     end)
     assert.is.equal('fallback', el:to_string())
     assert.is_false(graphical_called)
@@ -46,7 +46,7 @@ describe('tui.graphic', function()
     local el = Graphic(function()
       return nil
     end, function()
-      return Element.text 'fallback'
+      return Element.plain 'fallback'
     end)
     assert.is.equal('fallback', el:to_string())
   end)

@@ -24,7 +24,7 @@ local rpc = require 'lean.rpc'
 ---Convert a buffer position to a human-readable (1, 1)-indexed string.
 ---Takes the workspace into account in order to return a relative path.
 ---@param buffer Buffer
----@param pos {integer, integer} 0-indexed { row, col } byte position
+---@param pos [integer, integer] 0-indexed { row, col } byte position
 ---@return string
 local function position_to_string(buffer, pos)
   local workspace = vim.lsp.buf.list_workspace_folders()[1] or vim.uv.cwd()
@@ -217,8 +217,8 @@ local __next_buffer_id = 0
 ---@field window Window
 ---@field private __orientation "vertical"|"horizontal"
 ---@field private __orientation_pref "auto"|"vertical"|"horizontal"
----@field private __width number
----@field private __height number
+---@field private __width integer
+---@field private __height integer
 ---@field private __horizontal_position "top"|"bottom"
 ---@field private __separate_tab? boolean
 local Infoview = {}
@@ -1082,8 +1082,8 @@ function Infoview:__was_closed()
 end
 
 ---Retrieve the contents of the infoview as a table.
----@param start_line? number
----@param end_line? number
+---@param start_line? integer
+---@param end_line? integer
 function Infoview:get_lines(start_line, end_line)
   if not self.window then
     error 'infoview is not open'
@@ -1092,7 +1092,7 @@ function Infoview:get_lines(start_line, end_line)
 end
 
 ---Retrieve a specific line from the infoview window.
----@param line number
+---@param line integer
 ---@return string? line the infoview contents at the given line
 function Infoview:get_line(line)
   if not self.window then
@@ -1102,8 +1102,8 @@ function Infoview:get_line(line)
 end
 
 ---Retrieve the contents of the diff window as a table.
----@param start_line? number
----@param end_line? number
+---@param start_line? integer
+---@param end_line? integer
 function Infoview:get_diff_lines(start_line, end_line)
   if not self.__diff_pin or not self.__diff_pin.window then
     error 'diff window is not open'
@@ -1165,7 +1165,7 @@ function Infoview:add_pin()
 end
 
 ---@param buffer Buffer
----@param pos {integer, integer} 0-indexed { row, col } byte position
+---@param pos [integer, integer] 0-indexed { row, col } byte position
 function Infoview:__set_diff_pin(buffer, pos)
   if not self.__diff_pin then
     self.__diff_pin = Pin:new {
@@ -1237,7 +1237,7 @@ end
 ---Update the diff pin to use the current pin's position if it has one,
 ---and the provided position if it does not.
 ---@param buffer? Buffer
----@param pos? {integer, integer}
+---@param pos? [integer, integer]
 function Infoview:__update_auto_diff_pin(buffer, pos)
   local prev_buffer, prev_pos = self.pin:__extmark_pos()
   if prev_buffer then
@@ -1326,14 +1326,14 @@ function Pin:selectable()
 end
 
 ---Retrieve the contents of the pin as a table.
----@param start_line? number
----@param end_line? number
+---@param start_line? integer
+---@param end_line? integer
 function Pin:get_lines(start_line, end_line)
   return self.buffer:lines(start_line, end_line)
 end
 
 ---Retrieve a specific line from the pin buffer.
----@param line number
+---@param line integer
 ---@return string? line
 function Pin:get_line(line)
   return self.buffer:line(line, false)
@@ -1459,8 +1459,9 @@ function Pin:__open_debug()
 
   -- Periodic redraw so the time-bucketed chart slides smoothly.
   if not self.__debug_timer then
-    self.__debug_timer = vim.uv.new_timer()
-    self.__debug_timer:start(250, 250, vim.schedule_wrap(rerender))
+    local debug_timer = assert(vim.uv.new_timer())
+    self.__debug_timer = debug_timer
+    debug_timer:start(250, 250, vim.schedule_wrap(rerender))
   end
 end
 
@@ -1498,7 +1499,7 @@ end
 
 ---Update pin extmark based on position, used when resetting pin position.
 ---@param buffer Buffer
----@param pos {integer, integer} 0-indexed { row, col } byte position
+---@param pos [integer, integer] 0-indexed { row, col } byte position
 function Pin:__update_extmark(buffer, pos)
   if not buffer:is_loaded() then
     return
@@ -1510,8 +1511,8 @@ function Pin:__update_extmark(buffer, pos)
 end
 
 ---@param buffer? Buffer
----@param line? number
----@param col? number
+---@param line? integer
+---@param col? integer
 function Pin:__update_extmark_style(buffer, line, col)
   -- not a brand new extmark
   if not buffer then
@@ -1584,7 +1585,7 @@ end
 ---Return the current pin position read directly from the extmark.
 ---Returns nil if the pin has no extmark or the buffer is unloaded.
 ---@return Buffer? buffer
----@return {integer, integer}? pos 0-indexed { row, col } byte position
+---@return [integer, integer]? pos 0-indexed { row, col } byte position
 function Pin:__extmark_pos()
   if not self.__extmark then
     return
@@ -1649,7 +1650,7 @@ function Pin:request_update()
 end
 
 ---@param buffer Buffer
----@param pos {integer, integer} 0-indexed { row, col } byte position
+---@param pos [integer, integer] 0-indexed { row, col } byte position
 function Pin:move(buffer, pos)
   self:__update_extmark(buffer, pos)
   self:request_update()

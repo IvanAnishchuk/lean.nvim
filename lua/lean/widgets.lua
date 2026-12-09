@@ -211,17 +211,17 @@ end
 ---@return Element
 local function no_selection_help()
   local parts = {
-    Element.text 'Nothing selected. You can use',
+    Element.plain 'Nothing selected. You can use',
     Element.kbd(key_for_plug '<Plug>(LeanInfoviewSelect)' or 'gK'),
   }
   if vim.o.mouse:find '[na]' then
-    table.insert(parts, Element.text 'or')
+    table.insert(parts, Element.plain 'or')
     table.insert(
       parts,
       Element.kbd(key_for_plug '<Plug>(LeanInfoviewMouseSelect)' or '<C-LeftMouse>')
     )
   end
-  table.insert(parts, Element.text 'in the infoview to select expressions in the goal.')
+  table.insert(parts, Element.plain 'in the infoview to select expressions in the goal.')
   return Element:concat(parts, ' ')
 end
 

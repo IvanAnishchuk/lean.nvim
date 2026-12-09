@@ -23,7 +23,7 @@ return function(sess, name, params, callback, retries)
       error(err)
     end
 
-    local timer = vim.uv.new_timer()
+    local timer = assert(vim.uv.new_timer())
 
     local function cancel()
       timer:stop()

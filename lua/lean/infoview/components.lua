@@ -29,7 +29,7 @@ local components = {
 }
 
 ---Diagnostic information for the current line from the Lean server.
----@param line number
+---@param line integer
 ---@param diags InteractiveDiagnostic[]
 ---@param sess ReconnectingSubsession
 ---@return Element[]
@@ -150,9 +150,9 @@ end
 ---
 ---Filters out silent diagnostics which we show elsewhere.
 ---@param sess ReconnectingSubsession
----@param line number
+---@param line integer
 ---@return DiagnosticWith<TaggedText.MsgEmbed>[]
----@return LspError
+---@return LspError?
 local function interactive_diagnostics_for(sess, line)
   ---@type LineRange
   local range = { start = line, ['end'] = line + 1 }

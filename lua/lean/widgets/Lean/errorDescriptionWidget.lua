@@ -7,9 +7,9 @@ local Element = require('lean.tui').Element
 return function(_, props)
   return Element:new {
     children = {
-      Element.text '\n\nError code: ',
-      Element.text(props.code),
-      Element.text '\n',
+      Element.plain '\n\nError code: ',
+      Element.plain(props.code),
+      Element.plain '\n',
       Element.link {
         text = 'View explanation',
         url = props.explanationUrl,

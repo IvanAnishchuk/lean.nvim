@@ -21,14 +21,14 @@ local function render_cells(elements, col_widths, widths, indent)
     local cell_content
     if c == 1 and indent > 0 then
       cell_content = Element:new {
-        children = { Element.text(string.rep(' ', indent)), cell, Element:new { text = pad } },
+        children = { Element.plain(string.rep(' ', indent)), cell, Element:new { text = pad } },
       }
     else
       cell_content = Element:new { children = { cell, Element:new { text = pad } } }
     end
     table.insert(cell_elements, cell_content)
     if c < #elements then
-      table.insert(cell_elements, Element.text ' │ ')
+      table.insert(cell_elements, Element.plain ' │ ')
     end
   end
   return Element:new { children = cell_elements }

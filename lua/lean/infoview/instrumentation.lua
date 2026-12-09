@@ -59,7 +59,7 @@ local function flashes_element(flashes)
   if flashes > 0 then
     return Element:new { text = text, hlgroups = { 'leanDebugVisibilityFlash' } }
   end
-  return Element.text(text)
+  return Element.plain(text)
 end
 
 ---Kernel-density estimate of the recent refresh rate, evaluated at `n`
@@ -101,7 +101,7 @@ local function refresh_rate_sparkline_element(values)
   for i, v in ipairs(values) do
     glyphs[i] = rate_bar(math.floor(v + 0.5))
   end
-  return Element.text(table.concat(glyphs))
+  return Element.plain(table.concat(glyphs))
 end
 
 ---Format a duration as an Element, dimmed if trivial relative to a total.
@@ -118,7 +118,7 @@ local function duration_element(ns, total)
       return Element:new { text = formatted, hlgroups = { 'leanDebugTimingDominant' } }
     end
   end
-  return Element.text(formatted)
+  return Element.plain(formatted)
 end
 
 ---Split a list of {name, ns} entries into significant and trivial
@@ -229,7 +229,7 @@ function Instrumentation:debug_element(opts)
       for _, sub in ipairs(sig_subs) do
         table.insert(
           child_rows,
-          Table.row { Element.text(sub.name), duration_element(sub.ns, entry.ns) }
+          Table.row { Element.plain(sub.name), duration_element(sub.ns, entry.ns) }
         )
       end
       if #triv_subs > 0 then
@@ -237,7 +237,7 @@ function Instrumentation:debug_element(opts)
         for _, sub in ipairs(triv_subs) do
           table.insert(
             triv_rows,
-            Table.row { Element.text(sub.name), duration_element(sub.ns, entry.ns) }
+            Table.row { Element.plain(sub.name), duration_element(sub.ns, entry.ns) }
           )
         end
         table.insert(
@@ -248,7 +248,7 @@ function Instrumentation:debug_element(opts)
                 text = ('%d trivial'):format(#triv_subs),
                 hlgroups = { 'leanDebugTimingTrivial' },
               },
-              Element.text '',
+              Element.plain '',
             },
             children = triv_rows,
           }
@@ -261,7 +261,7 @@ function Instrumentation:debug_element(opts)
       table.insert(
         detail_rows,
         Table.foldable {
-          cells = { Element.text(phase_name), duration_element(entry.ns, reference) },
+          cells = { Element.plain(phase_name), duration_element(entry.ns, reference) },
           children = child_rows,
           open = opts.expanded[phase_name],
           on_open = track_expanded,
@@ -271,14 +271,14 @@ function Instrumentation:debug_element(opts)
     else
       table.insert(
         detail_rows,
-        Table.row { Element.text(entry.name), duration_element(entry.ns, reference) }
+        Table.row { Element.plain(entry.name), duration_element(entry.ns, reference) }
       )
     end
   end
   if #trivial_top > 0 then
     local triv_rows = {}
     for _, entry in ipairs(trivial_top) do
-      table.insert(triv_rows, Table.row { Element.text(entry.name), duration_element(entry.ns) })
+      table.insert(triv_rows, Table.row { Element.plain(entry.name), duration_element(entry.ns) })
     end
     table.insert(
       detail_rows,
@@ -288,17 +288,17 @@ function Instrumentation:debug_element(opts)
             text = ('%d trivial'):format(#trivial_top),
             hlgroups = { 'leanDebugTimingTrivial' },
           },
-          Element.text '',
+          Element.plain '',
         },
         children = triv_rows,
       }
     )
   end
   if latest.stale then
-    table.insert(detail_rows, Table.row { Element.text '(stale)', Element.text '—' })
+    table.insert(detail_rows, Table.row { Element.plain '(stale)', Element.plain '—' })
   end
 
-  table.insert(children, Element.text(('Last refresh at %s'):format(opts.position)))
+  table.insert(children, Element.plain(('Last refresh at %s'):format(opts.position)))
   table.insert(children, Table.render(detail_rows))
 
   local columns = opts.text_columns
@@ -307,15 +307,15 @@ function Instrumentation:debug_element(opts)
   local function render_times_body()
     local count = histogram:count()
     local summary_rows = {
-      Table.row { Element.text 'min', duration_element(histogram:min()) },
-      Table.row { Element.text 'p50', duration_element(histogram:value_at_quantile(50)) },
-      Table.row { Element.text 'p90', duration_element(histogram:value_at_quantile(90)) },
-      Table.row { Element.text 'p99', duration_element(histogram:value_at_quantile(99)) },
-      Table.row { Element.text 'p99.9', duration_element(histogram:value_at_quantile(99.9)) },
-      Table.row { Element.text 'max', duration_element(histogram:max()) },
+      Table.row { Element.plain 'min', duration_element(histogram:min()) },
+      Table.row { Element.plain 'p50', duration_element(histogram:value_at_quantile(50)) },
+      Table.row { Element.plain 'p90', duration_element(histogram:value_at_quantile(90)) },
+      Table.row { Element.plain 'p99', duration_element(histogram:value_at_quantile(99)) },
+      Table.row { Element.plain 'p99.9', duration_element(histogram:value_at_quantile(99.9)) },
+      Table.row { Element.plain 'max', duration_element(histogram:max()) },
     }
     return Element:concat({
-      Element.text(('Aggregate (%d refreshes)'):format(count)),
+      Element.plain(('Aggregate (%d refreshes)'):format(count)),
       Graphic(function()
         return percentile_distribution(histogram, { columns = columns })
       end, function()

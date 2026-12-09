@@ -27,8 +27,8 @@ describe('tui.tabs', function()
   it('renders the leftmost tab active with a closing left corner', function()
     local el = Tabs {
       tabs = {
-        { label = 'percentile', body = Element.text 'P' },
-        { label = 'visibility', body = Element.text 'V' },
+        { label = 'percentile', body = Element.plain 'P' },
+        { label = 'visibility', body = Element.plain 'V' },
       },
       active = 1,
     }
@@ -48,8 +48,8 @@ describe('tui.tabs', function()
   it('renders the rightmost tab active with a closing right corner', function()
     local el = Tabs {
       tabs = {
-        { label = 'percentile', body = Element.text 'P' },
-        { label = 'visibility', body = Element.text 'V' },
+        { label = 'percentile', body = Element.plain 'P' },
+        { label = 'visibility', body = Element.plain 'V' },
       },
       active = 2,
     }
@@ -66,9 +66,9 @@ describe('tui.tabs', function()
   it('renders an interior active tab with junctions on both sides', function()
     local el = Tabs {
       tabs = {
-        { label = 'a', body = Element.text 'A' },
-        { label = 'b', body = Element.text 'B' },
-        { label = 'c', body = Element.text 'C' },
+        { label = 'a', body = Element.plain 'A' },
+        { label = 'b', body = Element.plain 'B' },
+        { label = 'c', body = Element.plain 'C' },
       },
       active = 2,
     }
@@ -88,8 +88,8 @@ describe('tui.tabs', function()
   it('switches body and active tab when an inactive label is clicked', function()
     local el = Tabs {
       tabs = {
-        { label = 'one', body = Element.text 'first' },
-        { label = 'two', body = Element.text 'second' },
+        { label = 'one', body = Element.plain 'first' },
+        { label = 'two', body = Element.plain 'second' },
       },
       active = 1,
     }
@@ -104,8 +104,8 @@ describe('tui.tabs', function()
   it('does not wire a click handler on the active tab', function()
     local el = Tabs {
       tabs = {
-        { label = 'one', body = Element.text 'first' },
-        { label = 'two', body = Element.text 'second' },
+        { label = 'one', body = Element.plain 'first' },
+        { label = 'two', body = Element.plain 'second' },
       },
       active = 1,
     }
@@ -116,8 +116,8 @@ describe('tui.tabs', function()
     local seen
     local el = Tabs {
       tabs = {
-        { label = 'one', body = Element.text 'first' },
-        { label = 'two', body = Element.text 'second' },
+        { label = 'one', body = Element.plain 'first' },
+        { label = 'two', body = Element.plain 'second' },
       },
       active = 1,
       on_change = function(i)
@@ -136,14 +136,14 @@ describe('tui.tabs', function()
           label = 'one',
           body = function()
             one_calls = one_calls + 1
-            return Element.text 'first'
+            return Element.plain 'first'
           end,
         },
         {
           label = 'two',
           body = function()
             two_calls = two_calls + 1
-            return Element.text 'second'
+            return Element.plain 'second'
           end,
         },
       },

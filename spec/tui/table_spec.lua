@@ -5,8 +5,8 @@ local Table = require 'tui.table'
 describe('Table', function()
   it('renders a simple table with column alignment', function()
     local el = Table.render {
-      Table.row { Element.text 'a', Element.text 'b' },
-      Table.row { Element.text 'cc', Element.text 'd' },
+      Table.row { Element.plain 'a', Element.plain 'b' },
+      Table.row { Element.plain 'cc', Element.plain 'd' },
     }
     assert.is.equal(
       dedent [[
@@ -18,8 +18,8 @@ describe('Table', function()
 
   it('renders a table with header separator', function()
     local el = Table.render {
-      Table.header { Element.text 'Name', Element.text 'N' },
-      Table.row { Element.text 'x', Element.text '3' },
+      Table.header { Element.plain 'Name', Element.plain 'N' },
+      Table.row { Element.plain 'x', Element.plain '3' },
     }
     assert.is.equal(
       dedent [[
@@ -37,9 +37,9 @@ describe('Table', function()
 
   it('renders multiple header rows', function()
     local el = Table.render {
-      Table.header { Element.text 'A', Element.text 'B' },
-      Table.header { Element.text 'a', Element.text 'b' },
-      Table.row { Element.text 'x', Element.text 'y' },
+      Table.header { Element.plain 'A', Element.plain 'B' },
+      Table.header { Element.plain 'a', Element.plain 'b' },
+      Table.row { Element.plain 'x', Element.plain 'y' },
     }
     assert.is.equal(
       dedent [[
@@ -54,11 +54,11 @@ describe('Table', function()
 
   it('renders a foldable row collapsed by default', function()
     local el = Table.render {
-      Table.row { Element.text 'plain', Element.text '1' },
+      Table.row { Element.plain 'plain', Element.plain '1' },
       Table.foldable {
-        cells = { Element.text 'parent', Element.text '2' },
+        cells = { Element.plain 'parent', Element.plain '2' },
         children = {
-          Table.row { Element.text 'child', Element.text '3' },
+          Table.row { Element.plain 'child', Element.plain '3' },
         },
       },
     }
@@ -76,10 +76,10 @@ describe('Table', function()
     -- inherit the parent prefix for consistent indentation.
     local el = Table.render {
       Table.foldable {
-        cells = { Element.text 'p', Element.text '1' },
+        cells = { Element.plain 'p', Element.plain '1' },
         children = {
-          Table.row { Element.text 'a', Element.text '2' },
-          Table.row { Element.text 'b', Element.text '3' },
+          Table.row { Element.plain 'a', Element.plain '2' },
+          Table.row { Element.plain 'b', Element.plain '3' },
         },
         open = true,
       },
