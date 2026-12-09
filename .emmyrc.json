@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/EmmyLuaLs/emmylua-analyzer-rust/refs/heads/main/crates/emmylua_code_analysis/resources/schema.json",
+  "runtime": {
+    "version": "LuaJIT"
+  },
+  "diagnostics": {
+    "globals": ["describe", "it", "pending", "vim"],
+    "disable": ["redundant-parameter", "await-in-sync"]
+  },
+  "workspace": {
+    "ignoreGlobs": ["lua/lean/widgets/_private/**", "lua/telescope/**"]
+  }
+}

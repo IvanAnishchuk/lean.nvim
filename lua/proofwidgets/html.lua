@@ -56,7 +56,7 @@ local function render_details(self, value, ctx, opts)
   return Element:foldable {
     title = Element:new {
       hlgroups = { 'tui.html.summary' },
-      children = summary_children or { Element.text 'Details' },
+      children = summary_children or { Element.plain 'Details' },
     },
     body = body_elements,
     open = initially_open,
@@ -93,7 +93,7 @@ end
 ---@param table_children Html[]
 ---@param ctx RenderContext
 ---@param opts? table
----@return (TableRow|TableHeader)[]
+---@return table[] rows the header and body rows, as `Table.render` takes them
 local function collect_table_rows(self, table_children, ctx, opts)
   local rows = {}
   for _, child in ipairs(table_children) do

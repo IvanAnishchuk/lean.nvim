@@ -22,6 +22,7 @@ local DIFF_TAG_TO_EXPLANATION = {
 ---@field subexprPos string The position of this subexpression within the top-level expression.
 ---@field diffStatus? DiffTag Display the subexpression as in a diff view (e.g. red/green like `git diff`)
 
+---@type Inductive<any>
 local InteractiveCode
 
 ---Render a SubexprInfo tag node.
@@ -53,7 +54,7 @@ local function render_subexpr_info(subexpr_info, tag, sess, locations, self_rend
       -- Tooltip data from infoToInteractive is always CodeWithInfos.
       tooltip_element:add_child(InteractiveCode(info_popup.exprExplicit, sess, locations))
       if info_popup.type ~= nil then
-        tooltip_element:add_child(Element.text ' : ')
+        tooltip_element:add_child(Element.plain ' : ')
       end
     end
 
@@ -62,12 +63,12 @@ local function render_subexpr_info(subexpr_info, tag, sess, locations, self_rend
     end
 
     if info_popup.doc ~= nil and info_popup.doc ~= vim.NIL then
-      tooltip_element:add_child(Element.text '\n\n')
-      tooltip_element:add_child(Element.text(info_popup.doc)) -- TODO: markdown
+      tooltip_element:add_child(Element.plain '\n\n')
+      tooltip_element:add_child(Element.plain(info_popup.doc)) -- TODO: markdown
     end
 
     if subexpr_info.diffStatus then
-      tooltip_element:add_child(Element.text '\n\n')
+      tooltip_element:add_child(Element.plain '\n\n')
       tooltip_element:add_child(Element:new {
         hlgroups = { 'Comment' },
         text = DIFF_TAG_TO_EXPLANATION[subexpr_info.diffStatus],
@@ -125,19 +126,23 @@ local function render_subexpr_info(subexpr_info, tag, sess, locations, self_rend
       vim.cmd 'botright copen'
     end
   end
-  local go_to_def = function(ctx) ---@param ctx ElementEventContext
+  ---@param ctx ElementEventContext
+  local go_to_def = function(ctx)
     go_to(ctx, 'definition')
   end
-  local go_to_decl = function(ctx) ---@param ctx ElementEventContext
+  ---@param ctx ElementEventContext
+  local go_to_decl = function(ctx)
     go_to(ctx, 'declaration')
   end
-  local go_to_type = function(ctx) ---@param ctx ElementEventContext
+  ---@param ctx ElementEventContext
+  local go_to_type = function(ctx)
     go_to(ctx, 'type')
   end
 
   element.events = {
     click = click,
-    clear = function(ctx) ---@param ctx ElementEventContext
+    ---@param ctx ElementEventContext
+    clear = function(ctx)
       ctx.clear_tooltip()
     end,
     go_to_def = go_to_def,
@@ -174,7 +179,7 @@ local function render_subexpr_info(subexpr_info, tag, sess, locations, self_rend
   return element
 end
 
----@class TaggedText.SubExprInfo: TaggedText
+---@class TaggedText.SubExprInfo: TaggedText<SubexprInfo>
 ---@field append? TaggedText.SubExprInfo[]
 ---@field tag? {[1]: SubexprInfo, [2]: TaggedText.SubExprInfo }
 
@@ -183,11 +188,12 @@ end
 -- FIXME: make inductive take parameters and really merge with TaggedTextMsgEmbed
 InteractiveCode = TaggedText('SubexprInfo', render_subexpr_info)
 
----@alias HighlightedSubexprInfo SubexprInfo | '"highlighted"'
----@alias HighlightedCodeWithInfos TaggedText
+---@alias HighlightedSubexprInfo SubexprInfo | 'highlighted'
+---@alias HighlightedCodeWithInfos TaggedText<HighlightedSubexprInfo>
 
 ---Render a HighlightedCodeWithInfos, i.e. code where some subexpressions
 ---may be tagged with 'highlighted' to indicate trace search matches.
+---@type Inductive<any>
 local HighlightedInteractiveCode
 HighlightedInteractiveCode = TaggedText(
   'HighlightedSubexprInfo',

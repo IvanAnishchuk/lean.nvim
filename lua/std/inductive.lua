@@ -1,16 +1,15 @@
----@generic S
----@alias Constructor fun(self: any, ...: any): S
----@alias InductiveMethod fun(self: S, ...: any): any
+---@alias Constructor fun(self: any, ...: any): any
+---@alias InductiveMethod fun(self: any, ...: any): any
 
 ---@alias ConstructorDefs table<string, Constructor> | table<string, table<string, InductiveMethod>>
 
 ---@class Inductive<S> : { [string]: InductiveMethod }
----@operator call(table): `S`
+---@overload fun(obj: table, ...: any): S
 
 ---Create a new inductive type.
 ---@param name string The name of the new type, used only for errors
 ---@param defs ConstructorDefs A table of constructor definitions
----@return Inductive
+---@return Inductive<any>
 return function(name, defs)
   local Type = {}
 

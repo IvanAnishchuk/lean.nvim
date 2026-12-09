@@ -60,10 +60,10 @@ return function(ctx, expr)
   return Element:new {
     children = {
       element,
-      Element.text '\t\t\t\t', -- FIXME: really we need Element:flex
+      Element.plain '\t\t\t\t', -- FIXME: really we need Element:flex
       Element.select(
         presentations,
-        { ---@type SelectionOpts<SelectedPresentation>
+        {
           initial = presentations[selection_name],
           format_item = function(item)
             return item.userName

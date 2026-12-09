@@ -47,7 +47,7 @@ function M.at(params)
 end
 
 ---Calculate the percentage of a buffer which finished processing.
----@param bufnr? number the buffer number, defaulting to 0
+---@param bufnr? integer the buffer number, defaulting to 0
 ---@return number the percentage of *finished* lines as a number from 0 to 100
 function M.percentage(bufnr)
   bufnr = bufnr or 0

@@ -22,6 +22,9 @@
 ---@field debug? lean.debug.Config developer options for debugging and introspection
 
 ---@class lean.MergedConfig: lean.Config
+---@field abbreviations lean.abbreviations.MergedConfig abbreviaton configuration
+---@field lsp lean.lsp.Config language server configuration
+---@field signs lean.diagnostic.SignsConfig diagnostic sign column configuration
 ---@field ft lean.ft.MergedConfig filetype configuration
 ---@field goal_markers lean.goal_markers.Config characters to use for denoting goal markers
 ---@field graphics lean.graphics.Config terminal graphics configuration
@@ -35,8 +38,12 @@
 ---@class lean.abbreviations.Config
 ---@field enable? boolean whether to automatically enable expansion
 ---@field leader? string which key to use to trigger abbreviation expansion
----@field extra table<string, string> a table of extra abbreviations to enable
+---@field extra? table<string, string> a table of extra abbreviations to enable
 ---@field mappings? false|table<string, boolean> which keys convert an abbreviation which is still being typed. `<CR>` and `<Tab>` do by default; set either to `false` to leave that key alone, or the whole option to `false` for neither. Typing a space (or anything which cannot continue the abbreviation) always converts.
+
+---@class lean.abbreviations.MergedConfig: lean.abbreviations.Config
+---@field leader string which key to use to trigger abbreviation expansion
+---@field mappings false|table<string, boolean> which keys convert an abbreviation which is still being typed
 
 ---@class lean.ft.Config
 ---@field nomodifiable string[] globs to prevent accidental modification

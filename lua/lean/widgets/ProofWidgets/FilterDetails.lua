@@ -52,7 +52,7 @@ return function(ctx, props)
     title = Element:new {
       children = {
         Html(props.summary, ctx),
-        Element.text '\t\t\t\t',
+        Element.plain '\t\t\t\t',
         filter,
       },
     },

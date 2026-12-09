@@ -285,7 +285,7 @@ end
 ---
 ---Each suggested mapping's RHS is a `<Plug>` name (e.g. `<Plug>(LeanInfoviewToggle)`).
 ---To prefer different keys, map your own LHS to the same `<Plug>` name.
----@param bufnr? number the bufnr to enable mappings in, defaulting to 0
+---@param bufnr? integer the bufnr to enable mappings in, defaulting to 0
 function lean.use_suggested_mappings(bufnr)
   local buf = Buffer:from_bufnr(bufnr or 0)
   for _, each in ipairs(lean.mappings) do

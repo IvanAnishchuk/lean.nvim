@@ -28,6 +28,7 @@ local source = {}
 local EMPTY = { items = {}, is_incomplete_forward = true, is_incomplete_backward = true }
 
 ---The abbreviation configuration.
+---@return lean.abbreviations.MergedConfig
 local function config()
   return require 'lean.config'().abbreviations
 end
@@ -101,7 +102,7 @@ function source.get_completions(_, ctx, callback)
   local lead = config().leader
   local row, col = ctx.cursor[1], ctx.cursor[2]
   local start, typed = in_progress(ctx.line:sub(1, col), lead)
-  if not start then
+  if not start or not typed then
     callback(EMPTY)
     return
   end

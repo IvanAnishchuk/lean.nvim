@@ -316,7 +316,7 @@ end
 
 ---Fetch the diagnostics for all Lean LSP clients from the current buffer.
 ---@param opts? table
----@param bufnr? number buffer handle or 0 for current, defaults to current
+---@param bufnr? integer buffer handle or 0 for current, defaults to current
 ---@return vim.Diagnostic[] diagnostics the relevant Lean diagnostics
 function diagnostic.lsp_diagnostics(opts, bufnr)
   bufnr = bufnr or 0

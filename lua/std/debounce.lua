@@ -18,7 +18,7 @@ local function debounce(ms, fn)
     end
   end
 
-  local timer = vim.uv.new_timer()
+  local timer = assert(vim.uv.new_timer())
   local pending = nil
 
   local function debounced(...)

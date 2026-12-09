@@ -44,7 +44,7 @@ local function render_trace(trace, sess, parent_cls, tagged_text_renderer)
     children = {
       Element:new { text = ('[%s] '):format(abbr_cls) },
       tagged_text_renderer(trace.msg, sess),
-      Element.text '\n',
+      Element.plain '\n',
     },
   }
 
@@ -132,7 +132,7 @@ interactive_diagnostic.MsgEmbed = inductive('MsgEmbed', {
   end,
 })
 
----@class TaggedText.MsgEmbed: TaggedText
+---@class TaggedText.MsgEmbed: TaggedText<MsgEmbed>
 ---@field append? TaggedText.MsgEmbed[]
 ---@field tag? {[1]: MsgEmbed, [2]: ''} the second field happens to always the empty string
 
@@ -141,8 +141,7 @@ interactive_diagnostic.TaggedTextMsgEmbed = TaggedText('MsgEmbed', function(msg_
 end)
 
 ---Check whether a TaggedText<MsgEmbed> contains any trace embeds.
----@param msg TaggedText.MsgEmbed
----@return boolean
+---@type fun(msg: TaggedText.MsgEmbed): boolean
 interactive_diagnostic.is_trace_message = interactive_diagnostic.TaggedTextMsgEmbed:match {
   text = function()
     return false
@@ -155,7 +154,7 @@ interactive_diagnostic.is_trace_message = interactive_diagnostic.TaggedTextMsgEm
   end,
 }
 
----@alias HighlightedMsgEmbed MsgEmbedExpr | MsgEmbedGoal | MsgEmbedWidget | MsgEmbedTrace | '"highlighted"'
+---@alias HighlightedMsgEmbed MsgEmbedExpr | MsgEmbedGoal | MsgEmbedWidget | MsgEmbedTrace | 'highlighted'
 
 ---Dispatch a MsgEmbed using the highlighted variants of each renderer.
 local render_highlighted_msg_embed = interactive_diagnostic.MsgEmbed:match {

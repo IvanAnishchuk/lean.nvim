@@ -42,6 +42,7 @@ None has been so far.
 | `abbreviation-mappings-option` | `abbreviations.mappings` chooses which of `<CR>` and `<Tab>` are bound while an abbreviation is being typed ([upstream issue 355](https://github.com/Julian/lean.nvim/issues/355)). |
 | `fzf-loogle` | `:LeanLoogle [query]` (`<LocalLeader>l`) searches [Loogle](https://loogle.lean-lang.org) and inserts the name chosen. Also fixes a stray `:` in `lean.loogle.template`. |
 | `project-commands` | `:LeanBuild [targets]` and `:LeanFetchCache` run `lake build` and `lake exe cache get` at the project root, in a terminal split. |
+| `type-hygiene` | The type annotations are checked with [emmylua_ls](https://github.com/EmmyLuaLs/emmylua-analyzer-rust) (`.emmyrc.json`; upstream's `.luarc.json` for lua_ls is gone) and are being cleaned up to pass it. Along the way the plain text constructor `Element.text` became `Element.plain`: an element's `text` is also the string it shows, and one name cannot be both. |
 
 The pickers use fzf-lua when it is installed and `vim.ui.select` otherwise.
 The Lua side of all of this is in the help file as well: see `:help lean.blink`, `lean.loogle`, `lean.project`, `lean.satellite`, `lean.abbreviations` and (for the option) `lean.config`.

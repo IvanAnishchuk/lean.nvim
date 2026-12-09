@@ -39,7 +39,7 @@ return function(ctx, props)
     local icon = codicons.element(accept.codiconName, { fallback = Element:new { text = name } })
       or Element:new { text = name }
     if accept.gaps then
-      content = Element:new { children = { Element.text ' ', icon, Element.text ' ' } }
+      content = Element:new { children = { Element.plain ' ', icon, Element.plain ' ' } }
     else
       content = icon
     end

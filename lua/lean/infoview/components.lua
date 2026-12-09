@@ -29,7 +29,7 @@ local components = {
 }
 
 ---Diagnostic information for the current line from the Lean server.
----@param line number
+---@param line integer
 ---@param diags InteractiveDiagnostic[]
 ---@param sess ReconnectingSubsession
 ---@return Element[]
@@ -38,36 +38,41 @@ function components.interactive_diagnostics(diags, line, sess)
 
   return vim
     .iter(diags)
-    ---@param each InteractiveDiagnostic
-    :map(function(each)
-      if each.range.start.line ~= line then
-        return
-      end
-
-      local range = diagnostic.range_of(each)
-      local element = Element:new {
-        text = ('▼ %s: %s'):format(range_to_string(range), markers[each.severity]),
-        name = 'diagnostic',
-        children = { TaggedTextMsgEmbed(each.message, sess) },
-      }
-      if interactive_diagnostic.is_trace_message(each.message) then
-        local message = each.message
-        element.events.trace_search = function(ctx, query)
-          if query == '' then
-            element:set_children { TaggedTextMsgEmbed(message, sess) }
-          else
-            local result, err = sess:highlightMatches(query, message)
-            if err then
-              vim.notify(('Trace search error: %s'):format(vim.inspect(err)), vim.log.levels.ERROR)
-              return
-            end
-            element:set_children { TaggedTextHighlightedMsgEmbed(result, sess) }
-          end
-          ctx.rerender()
+    :map(
+      ---@param each InteractiveDiagnostic
+      function(each)
+        if each.range.start.line ~= line then
+          return
         end
+
+        local range = diagnostic.range_of(each)
+        local element = Element:new {
+          text = ('▼ %s: %s'):format(range_to_string(range), markers[each.severity]),
+          name = 'diagnostic',
+          children = { TaggedTextMsgEmbed(each.message, sess) },
+        }
+        if interactive_diagnostic.is_trace_message(each.message) then
+          local message = each.message
+          element.events.trace_search = function(ctx, query)
+            if query == '' then
+              element:set_children { TaggedTextMsgEmbed(message, sess) }
+            else
+              local result, err = sess:highlightMatches(query, message)
+              if err then
+                vim.notify(
+                  ('Trace search error: %s'):format(vim.inspect(err)),
+                  vim.log.levels.ERROR
+                )
+                return
+              end
+              element:set_children { TaggedTextHighlightedMsgEmbed(result, sess) }
+            end
+            ctx.rerender()
+          end
+        end
+        return element
       end
-      return element
-    end)
+    )
     :totable()
 end
 
@@ -145,9 +150,9 @@ end
 ---
 ---Filters out silent diagnostics which we show elsewhere.
 ---@param sess ReconnectingSubsession
----@param line number
+---@param line integer
 ---@return DiagnosticWith<TaggedText.MsgEmbed>[]
----@return LspError
+---@return LspError?
 local function interactive_diagnostics_for(sess, line)
   ---@type LineRange
   local range = { start = line, ['end'] = line + 1 }

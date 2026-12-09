@@ -32,7 +32,7 @@ local WORKER_CRASHED = -32902
 
 ---The JSON key used to encode RPC references.
 ---In wire format v0, this is `"p"`; in v1, it is `"__rpcref"`.
----@alias RpcRefKey '"p"' | '"__rpcref"'
+---@alias RpcRefKey 'p' | '__rpcref'
 
 ---Determine the RPC reference field name from the server's capabilities.
 ---@param client vim.lsp.Client?
@@ -157,9 +157,9 @@ end
 ---@field session_id? integer
 ---@field connect_err? LspError
 ---@field on_connected std.async.Event
----@field keepalive_timer? uv_timer_t
+---@field keepalive_timer? uv.uv_timer_t
 ---@field to_release RpcRef[]
----@field release_timer? uv_timer_t
+---@field release_timer? uv.uv_timer_t
 ---@field metrics SessionMetrics
 local Session = {}
 Session.__index = Session
@@ -191,8 +191,9 @@ function Session:new(client, buffer, uri)
     release_timer = nil,
     metrics = SessionMetrics:new(require 'lean.config'().debug.rpc_history),
   }, self)
-  self.keepalive_timer = vim.uv.new_timer()
-  self.keepalive_timer:start(
+  local keepalive_timer = assert(vim.uv.new_timer())
+  self.keepalive_timer = keepalive_timer
+  keepalive_timer:start(
     KEEPALIVE_PERIOD_MS,
     KEEPALIVE_PERIOD_MS,
     vim.schedule_wrap(function()
@@ -292,7 +293,7 @@ end
 ---@param method string
 ---@param params any
 ---@return any result
----@return LspError error
+---@return LspError? error
 function Session:call(pos, method, params)
   while not self.connected do
     self.on_connected.wait()
@@ -419,7 +420,7 @@ end
 ---@param method string
 ---@param params any
 ---@return any result
----@return LspError error
+---@return LspError? error
 function ReconnectingSubsession:call(method, params)
   local result, err
   for _ = 1, self.max_attempts do
@@ -514,13 +515,13 @@ end
 ---@field goals InteractiveGoal[]
 
 ---@return InteractiveGoals goals
----@return LspError error
+---@return LspError? error
 function ReconnectingSubsession:getInteractiveGoals()
   return self:call('Lean.Widget.getInteractiveGoals', self.pos)
 end
 
 ---@return InteractiveTermGoal
----@return LspError error
+---@return LspError? error
 function ReconnectingSubsession:getInteractiveTermGoal()
   return self:call('Lean.Widget.getInteractiveTermGoal', self.pos)
 end
@@ -554,7 +555,7 @@ end
 
 ---@param lineRange? LineRange
 ---@return InteractiveDiagnostic[]
----@return LspError error
+---@return LspError? error
 function ReconnectingSubsession:getInteractiveDiagnostics(lineRange)
   return self:call('Lean.Widget.getInteractiveDiagnostics', { lineRange = lineRange })
 end
@@ -562,7 +563,7 @@ end
 ---@param msg MessageData
 ---@param indent number
 ---@return TaggedText.MsgEmbed
----@return LspError error
+---@return LspError? error
 function ReconnectingSubsession:msgToInteractive(msg, indent)
   return self:call(
     'Lean.Widget.InteractiveDiagnostics.msgToInteractive',
@@ -572,14 +573,14 @@ end
 
 ---@param children LazyTraceChildren
 ---@return TaggedText.MsgEmbed[]
----@return LspError error
+---@return LspError? error
 function ReconnectingSubsession:lazyTraceChildrenToInteractive(children)
   return self:call('Lean.Widget.lazyTraceChildrenToInteractive', children)
 end
 
 ---@param info InfoWithCtx
 ---@return InfoPopup
----@return LspError error
+---@return LspError? error
 function ReconnectingSubsession:infoToInteractive(info)
   return self:call('Lean.Widget.InteractiveDiagnostics.infoToInteractive', info)
 end
@@ -589,7 +590,7 @@ end
 ---@param kind GoToKind
 ---@param info InfoWithCtx
 ---@return lsp.LocationLink[]
----@return LspError error
+---@return LspError? error
 function ReconnectingSubsession:getGoToLocation(kind, info)
   return self:call('Lean.Widget.getGoToLocation', { kind = kind, info = info })
 end
@@ -606,7 +607,7 @@ end
 ---@field widgets UserWidgetInstance[]
 
 ---@return UserWidgets
----@return LspError error
+---@return LspError? error
 function ReconnectingSubsession:getWidgets()
   return self:call('Lean.Widget.getWidgets', self.pos.position)
 end
@@ -619,7 +620,7 @@ end
 ---Get the static JS source for a widget.
 ---@param hash string
 ---@return WidgetSource
----@return LspError error
+---@return LspError? error
 function ReconnectingSubsession:getWidgetSource(hash)
   return self:call('Lean.Widget.getWidgetSource', { pos = self.pos.position, hash = hash })
 end
@@ -659,8 +660,8 @@ end
 ---are tagged with 'highlighted'.
 ---@param query string
 ---@param msg TaggedText.MsgEmbed
----@return TaggedText.HighlightedMsgEmbed
----@return LspError error
+---@return TaggedText<HighlightedMsgEmbed>
+---@return LspError? error
 function ReconnectingSubsession:highlightMatches(query, msg)
   return self:call('Lean.Widget.highlightMatches', { query = query, msg = msg })
 end

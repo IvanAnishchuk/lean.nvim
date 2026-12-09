@@ -168,15 +168,15 @@ end
 
 ---Render subscript text with Unicode sub-parentheses: ₍text₎
 function html.Tag.sub(children)
-  table.insert(children, 1, Element.text '₍')
-  table.insert(children, Element.text '₎')
+  table.insert(children, 1, Element.plain '₍')
+  table.insert(children, Element.plain '₎')
   return Element:new { children = children }
 end
 
 ---Render superscript text with Unicode super-parentheses: ⁽text⁾
 function html.Tag.sup(children)
-  table.insert(children, 1, Element.text '⁽')
-  table.insert(children, Element.text '⁾')
+  table.insert(children, 1, Element.plain '⁽')
+  table.insert(children, Element.plain '⁾')
   return Element:new { children = children }
 end
 

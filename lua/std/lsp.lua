@@ -61,7 +61,7 @@ local format_line_ending = {
 }
 
 ---@private
----@param bufnr (number)
+---@param bufnr integer
 ---@return string
 local function buf_get_line_ending(bufnr)
   return format_line_ending[vim.bo[bufnr].fileformat] or '\n'
@@ -70,7 +70,7 @@ end
 ---@private
 ---Returns full text of buffer {bufnr} as a string.
 ---
----@param bufnr (number) Buffer handle, or 0 for current.
+---@param bufnr integer Buffer handle, or 0 for current.
 ---@return string # Buffer text as string.
 function lsp.buf_get_full_text(bufnr)
   local line_ending = buf_get_line_ending(bufnr)
