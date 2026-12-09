@@ -79,6 +79,10 @@ docs:
         {{ lean }}/lsp.lua \
         {{ lean }}/module_hierarchy.lua \
         {{ lean }}/diagnostic.lua \
+        {{ lean }}/blink.lua \
+        {{ lean }}/loogle.lua \
+        {{ lean }}/project.lua \
+        {{ lean }}/satellite.lua \
         >{{ doc }}/lean.txt
     vimcats \
         {{ src }}/elan/init.lua \

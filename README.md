@@ -22,6 +22,63 @@
 
 https://github.com/user-attachments/assets/d17554ae-bcce-4f73-ac34-38ae556caf45
 
+## About this fork
+
+This is a personal fork of [Julian/lean.nvim](https://github.com/Julian/lean.nvim), by Julian Berman and its contributors.
+All of the real work is theirs; everything below this section is their README, and their [manual](https://github.com/Julian/lean.nvim/wiki/The-lean.nvim-Manual) applies here too.
+
+I forked it because I use [blink.cmp](https://github.com/Saghen/blink.cmp), [fzf-lua](https://github.com/ibhagwan/fzf-lua) and [satellite.nvim](https://github.com/lewis6991/satellite.nvim), not telescope.nvim, and wanted a few things to work with those:
+the abbreviations to show up in the completion menu, a way to search them, Loogle without installing a second picker, and the satellite progress marks, which currently raise an error on every redraw.
+
+The `ivan` branch is upstream's `main` plus the branches below.
+Each starts from `main` and holds one change, so any of them can be proposed upstream on its own.
+None has been so far.
+
+| Branch | What it adds or fixes |
+| --- | --- |
+| `fix-satellite-handler` | The satellite.nvim handler called functions which satellite.nvim has since moved, and errored on every redraw. It works again, so the scrollbar marks the part of a file Lean is still processing. |
+| `blink-abbreviations` | A blink.cmp completion source (`lean.blink`). After the abbreviation leader the menu lists the matching abbreviations beside what they expand to. While that menu is showing, `<Tab>` moves through it; otherwise `<Tab>` converts, as upstream. |
+| `abbreviation-picker` | `:LeanAbbreviationsPick` (`<LocalLeader>a`) searches all abbreviations by name or by symbol and inserts the one chosen. |
+| `abbreviation-mappings-option` | `abbreviations.mappings` chooses which of `<CR>` and `<Tab>` are bound while an abbreviation is being typed ([upstream issue 355](https://github.com/Julian/lean.nvim/issues/355)). |
+| `fzf-loogle` | `:LeanLoogle [query]` (`<LocalLeader>l`) searches [Loogle](https://loogle.lean-lang.org) and inserts the name chosen. Also fixes a stray `:` in `lean.loogle.template`. |
+| `project-commands` | `:LeanBuild [targets]` and `:LeanFetchCache` run `lake build` and `lake exe cache get` at the project root, in a terminal split. |
+
+The pickers use fzf-lua when it is installed and `vim.ui.select` otherwise.
+The Lua side of all of this is in the help file as well: see `:help lean.blink`, `lean.loogle`, `lean.project`, `lean.satellite`, `lean.abbreviations` and (for the option) `lean.config`.
+
+To install the fork:
+
+```lua
+vim.pack.add { { src = 'https://github.com/IvanAnishchuk/lean.nvim', version = 'ivan' } }
+
+vim.g.lean_config = { mappings = true }
+```
+
+To get the abbreviations in blink.cmp, add a provider:
+
+```lua
+sources = {
+  default = { 'lsp', 'path', 'snippets', 'buffer', 'lean_abbreviations' },
+  providers = {
+    lean_abbreviations = { name = 'Lean', module = 'lean.blink' },
+  },
+},
+```
+
+To have the satellite.nvim marks, `require 'lean.satellite'` before calling `require('satellite').setup()`.
+
+To leave `<Tab>` or `<CR>` alone while an abbreviation is being typed:
+
+```lua
+vim.g.lean_config = {
+  abbreviations = { mappings = { ['<Tab>'] = false } }, -- or `mappings = false` for neither
+}
+```
+
+With `<CR>` unbound, an abbreviation which is ended by pressing Enter is left as typed.
+
+Please do not report bugs in anything listed above to upstream; they are mine.
+
 ## Installation
 
 If you are using neovim 0.12 or later, you can install and configure `lean.nvim` using
@@ -92,6 +149,8 @@ It is undoubtedly the case that `lean.nvim` would not be as featureful without t
 - [vim-matchup](https://github.com/andymass/vim-matchup) definitions for Lean
 - [switch.vim](https://github.com/AndrewRadev/switch.vim/) base definitions for Lean
 - `:LeanLoogle [query]` searches [Loogle](https://loogle.lean-lang.org), listing the results in [fzf-lua](https://github.com/ibhagwan/fzf-lua) if it is present (and via `vim.ui.select` otherwise).
+- `:LeanBuild [targets]` and `:LeanFetchCache` run `lake build` and `lake exe cache get` at the root of the current project, showing their output in a terminal split.
+- `:LeanAbbreviationsPick` searches the abbreviations by name or by symbol, inserting the one chosen.
 - If [telescope.nvim](https://github.com/nvim-telescope/telescope.nvim) is present, a `:Telescope loogle` command is available as a frontend for the [Loogle](https://loogle.lean-lang.org) JSON API.
 - [Semantic highlighting](https://leanprover.github.io/lean4/doc/semantic_highlighting.html) support -- see the [manual](https://github.com/Julian/lean.nvim/wiki/The-lean.nvim-Manual#syntax-highlighting) for full details and the [wiki](https://github.com/Julian/lean.nvim/wiki/Configuring-&-Extending#semantic-highlighting) for a sample color scheme setup
 - Simple snippets (in [VSCode-compatible format](https://code.visualstudio.com/docs/editor/userdefinedsnippets#_snippet-syntax), usable with e.g. [vim-vsnip](https://github.com/hrsh7th/vim-vsnip))

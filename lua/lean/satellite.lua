@@ -1,7 +1,24 @@
 ---@mod lean.satellite satellite.nvim integration
 
 ---@brief [[
---- A satellite.nvim progress handler.
+--- A satellite.nvim progress handler, which marks in satellite.nvim's
+--- scrollbar the parts of a file which Lean is still processing.
+---
+--- Handlers have to be registered before satellite.nvim is set up, so
+--- require this module first:
+---
+--- >lua
+---     require 'lean.satellite'
+---     require('satellite').setup {}
+--- <
+---
+--- It can be configured like any other handler, under the name `lean.nvim`:
+---
+--- >lua
+---     require('satellite').setup {
+---       handlers = { ['lean.nvim'] = { enable = true, priority = 20 } },
+---     }
+--- <
 ---
 --- See https://github.com/lewis6991/satellite.nvim/blob/main/HANDLERS.md
 ---@brief ]]
