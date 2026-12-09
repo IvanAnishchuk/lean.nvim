@@ -106,12 +106,11 @@ local function wrap_goals(params, goal, children)
     return children
   end
 
-  return {
-    assert(Element:titled {
-      title = Element.title(title, 'leanInfoGoals'),
-      body = children,
-    }),
-  }
+  local titled = assert(Element:titled {
+    title = Element.title(title, 'leanInfoGoals'),
+    body = children,
+  })
+  return { titled }
 end
 
 ---@param sess ReconnectingSubsession

@@ -242,7 +242,8 @@ function Element:foldable(opts)
 
   layout = function(open)
     if open then
-      return assert(self:titled { title = title_row, body = { body }, gap = opts.gap })
+      local titled = assert(self:titled { title = title_row, body = { body }, gap = opts.gap })
+      return titled
     end
     return title_row
   end
@@ -448,9 +449,11 @@ function Element.link(args)
   end
   local events = args.events
   if not events then
-    local action = args.action or function()
-      vim.ui.open(assert(args.url))
-    end
+    local action = args.action
+      or function()
+        local url = assert(args.url)
+        vim.ui.open(url)
+      end
     events = { click = action }
   end
   local element = Element:new {
@@ -1670,7 +1673,8 @@ function BufRenderer:make_event_context(event_path)
     if not element then
       return nil
     end
-    return element.tooltip_id or path_key(assert(subpath))
+    local found_at = assert(subpath)
+    return element.tooltip_id or path_key(found_at)
   end
 
   ---@type ElementEventContext
