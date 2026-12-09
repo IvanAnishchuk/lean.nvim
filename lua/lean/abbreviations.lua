@@ -151,6 +151,12 @@ local function insert_char_pre()
       ['<CR>'] = [[<C-o>:lua require'lean.abbreviations'.convert()<CR><CR>]],
       ['<Tab>'] = [[<Cmd>lua require'lean.abbreviations'.convert()<CR>]],
     }
+    local wanted = require 'lean.config'().abbreviations.mappings
+    for key in pairs(mappings) do
+      if wanted == false or wanted[key] == false then
+        mappings[key] = nil
+      end
+    end
 
     local buf = Buffer:current()
     local cleanups = vim.defaulttable(function(key)

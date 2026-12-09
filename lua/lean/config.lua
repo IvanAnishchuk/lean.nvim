@@ -36,6 +36,7 @@
 ---@field enable? boolean whether to automatically enable expansion
 ---@field leader? string which key to use to trigger abbreviation expansion
 ---@field extra table<string, string> a table of extra abbreviations to enable
+---@field mappings? false|table<string, boolean> which keys convert an abbreviation which is still being typed. `<CR>` and `<Tab>` do by default; set either to `false` to leave that key alone, or the whole option to `false` for neither. Typing a space (or anything which cannot continue the abbreviation) always converts.
 
 ---@class lean.ft.Config
 ---@field nomodifiable string[] globs to prevent accidental modification
@@ -178,6 +179,7 @@ local DEFAULTS = {
   abbreviations = {
     leader = '\\',
     extra = {},
+    mappings = { ['<CR>'] = true, ['<Tab>'] = true },
   },
 
   ---@type lean.ft.MergedConfig
