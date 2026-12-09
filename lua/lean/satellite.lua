@@ -12,7 +12,8 @@ if not has_satellite then
 end
 
 local async = require 'satellite.async'
-local row_to_barpos = require('satellite.util').row_to_barpos
+local util = require 'satellite.util'
+local row_to_barpos = util.row_to_barpos
 
 local progress = require 'lean.progress'
 
@@ -65,9 +66,14 @@ function handler.update(bufnr, winid)
   local marks = {} ---@type Satellite.Mark[]
 
   local infos = progress.proc_infos[vim.uri_from_bufnr(bufnr)] or {}
-  local pred = async.winbuf_pred(bufnr, winid)
+  -- satellite.nvim moved winbuf_pred to its util module, and its async.ipairs
+  -- no longer takes the predicate, so check it ourselves on each iteration.
+  local pred = util.winbuf_pred(bufnr, winid)
 
-  for _, info in async.ipairs(infos or {}, pred) do
+  for _, info in async.ipairs(infos or {}) do
+    if pred() == false then
+      return {}
+    end
     local min_lnum = math.max(1, info.range.start.line)
     local min_pos = row_to_barpos(winid, min_lnum - 1)
 
