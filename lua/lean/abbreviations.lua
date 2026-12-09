@@ -84,6 +84,66 @@ function abbreviations.show_reverse_lookup()
   vim.lsp.util.open_floating_preview(lines, 'markdown', { focus_id = 'lean_abbreviation_help' })
 end
 
+---Search through all abbreviations, inserting the expansion of the chosen one.
+---
+---Each entry shows an expansion followed by the abbreviation which produces
+---it, so one may search by either (e.g. by pasting in a symbol to find out
+---what it is called).
+---
+---Uses fzf-lua if it is present and |vim.ui.select()| otherwise.
+function abbreviations.pick()
+  local lead = leader()
+  local extra = require 'lean.config'().abbreviations.extra or {}
+  local all = vim.tbl_extend('force', abbreviations.load(), extra)
+
+  local names = vim.tbl_keys(all)
+  table.sort(names)
+
+  local SEPARATOR = '\t'
+  local entries = vim
+    .iter(names)
+    :map(function(name)
+      local expansion = all[name]:gsub('%$CURSOR', '')
+      return expansion .. SEPARATOR .. lead .. name
+    end)
+    :totable()
+
+  local bufnr = vim.api.nvim_get_current_buf()
+  local window = vim.api.nvim_get_current_win()
+  local row, col = unpack(vim.api.nvim_win_get_cursor(window))
+
+  ---Insert the expansion of an entry after where the cursor was.
+  ---@param entry string?
+  local function insert(entry)
+    if not entry then
+      return
+    end
+    local expansion = entry:sub(1, entry:find(SEPARATOR, 1, true) - 1)
+    local line = vim.api.nvim_buf_get_lines(bufnr, row - 1, row, true)[1]
+    -- after the character under the cursor, unless the line is empty
+    local at = line == '' and 0 or col + #vim.fn.strcharpart(line:sub(col + 1), 0, 1)
+    vim.api.nvim_buf_set_text(bufnr, row - 1, at, row - 1, at, { expansion })
+    if vim.api.nvim_win_is_valid(window) then
+      vim.api.nvim_win_set_cursor(window, { row, at + #expansion - 1 })
+    end
+  end
+
+  local has_fzf, fzf = pcall(require, 'fzf-lua')
+  if has_fzf then
+    fzf.fzf_exec(entries, {
+      prompt = 'Abbreviations> ',
+      actions = {
+        default = function(selected)
+          insert(selected and selected[1])
+        end,
+      },
+    })
+    return
+  end
+
+  vim.ui.select(entries, { prompt = 'Abbreviations' }, insert)
+end
+
 local abbr_mark_ns = vim.api.nvim_create_namespace 'lean.abbreviations'
 
 local function get_extmark_range(abbr_ns, id, buffer)
