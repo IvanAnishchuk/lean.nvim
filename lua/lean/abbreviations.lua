@@ -149,7 +149,7 @@ local function insert_char_pre()
 
     local mappings = {
       ['<CR>'] = [[<C-o>:lua require'lean.abbreviations'.convert()<CR><CR>]],
-      ['<Tab>'] = [[<Cmd>lua require'lean.abbreviations'.convert()<CR>]],
+      ['<Tab>'] = [[<Cmd>lua require'lean.abbreviations'._tab()<CR>]],
     }
 
     local buf = Buffer:current()
@@ -284,6 +284,29 @@ function abbreviations.convert()
 
   vim.api.nvim_buf_set_text(0, row1, col1, row2, col2, { converted })
   vim.api.nvim_win_set_cursor(0, { row1 + 1, col1 + new_cursor_col_shift })
+end
+
+---What `<Tab>` does while an abbreviation is being typed.
+---
+---Ordinarily that is to convert it. If instead a blink.cmp menu is showing
+---abbreviations (see |lean.blink|), move through the menu, as `<Tab>` does
+---for any other completion.
+function abbreviations._tab()
+  local has_blink, blink = pcall(require, 'lean.blink')
+  if has_blink and blink.select_next() then
+    return
+  end
+  abbreviations.convert()
+end
+
+---Stop tracking any abbreviation currently being typed, without converting it.
+---
+---For use when something else (e.g. a completion plugin) has already replaced
+---the abbreviation with its expansion.
+function abbreviations.cancel()
+  if abbreviations.abbr_mark then
+    _clear_abbr_mark()
+  end
 end
 
 local EVENTS = {

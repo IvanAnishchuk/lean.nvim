@@ -80,6 +80,7 @@ It is undoubtedly the case that `lean.nvim` would not be as featureful without t
 ## Features
 
 - Abbreviation (unicode character) insertion (in insert mode & the command window accessible via `q/`)
+  If [blink.cmp](https://github.com/Saghen/blink.cmp) is present, a completion source is available which lists the abbreviations matching what has been typed along with what they expand to (add a provider with `module = 'lean.blink'`).
 
 - An infoview which can show persistent goal, term & tactic state, as well as interactive widget support (for most widgets renderable as text)
 
