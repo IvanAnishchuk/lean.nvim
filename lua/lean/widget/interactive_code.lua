@@ -125,19 +125,23 @@ local function render_subexpr_info(subexpr_info, tag, sess, locations, self_rend
       vim.cmd 'botright copen'
     end
   end
-  local go_to_def = function(ctx) ---@param ctx ElementEventContext
+  ---@param ctx ElementEventContext
+  local go_to_def = function(ctx)
     go_to(ctx, 'definition')
   end
-  local go_to_decl = function(ctx) ---@param ctx ElementEventContext
+  ---@param ctx ElementEventContext
+  local go_to_decl = function(ctx)
     go_to(ctx, 'declaration')
   end
-  local go_to_type = function(ctx) ---@param ctx ElementEventContext
+  ---@param ctx ElementEventContext
+  local go_to_type = function(ctx)
     go_to(ctx, 'type')
   end
 
   element.events = {
     click = click,
-    clear = function(ctx) ---@param ctx ElementEventContext
+    ---@param ctx ElementEventContext
+    clear = function(ctx)
       ctx.clear_tooltip()
     end,
     go_to_def = go_to_def,
@@ -174,7 +178,7 @@ local function render_subexpr_info(subexpr_info, tag, sess, locations, self_rend
   return element
 end
 
----@class TaggedText.SubExprInfo: TaggedText
+---@class TaggedText.SubExprInfo: TaggedText<SubexprInfo>
 ---@field append? TaggedText.SubExprInfo[]
 ---@field tag? {[1]: SubexprInfo, [2]: TaggedText.SubExprInfo }
 
@@ -184,7 +188,7 @@ end
 InteractiveCode = TaggedText('SubexprInfo', render_subexpr_info)
 
 ---@alias HighlightedSubexprInfo SubexprInfo | '"highlighted"'
----@alias HighlightedCodeWithInfos TaggedText
+---@alias HighlightedCodeWithInfos TaggedText<HighlightedSubexprInfo>
 
 ---Render a HighlightedCodeWithInfos, i.e. code where some subexpressions
 ---may be tagged with 'highlighted' to indicate trace search matches.

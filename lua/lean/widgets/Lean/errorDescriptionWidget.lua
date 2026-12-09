@@ -2,7 +2,7 @@ local Element = require('lean.tui').Element
 
 ---@alias ErrorDescription { code: string, explanationUrl: string }
 
----@param ctx RenderContext
+---@param _ RenderContext
 ---@param props ErrorDescription
 return function(_, props)
   return Element:new {

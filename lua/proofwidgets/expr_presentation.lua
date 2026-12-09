@@ -63,7 +63,7 @@ return function(ctx, expr)
       Element.text '\t\t\t\t', -- FIXME: really we need Element:flex
       Element.select(
         presentations,
-        { ---@type SelectionOpts<SelectedPresentation>
+        {
           initial = presentations[selection_name],
           format_item = function(item)
             return item.userName

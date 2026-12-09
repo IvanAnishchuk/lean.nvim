@@ -127,39 +127,42 @@ function interactive_goal.diagnostics(params)
     return {}
   end
 
-  ---@param diagnostic vim.Diagnostic
-  return vim.tbl_map(function(diagnostic)
-    local range = diagnostic.user_data
-        and diagnostic.user_data.lsp
-        and diagnostic.user_data.lsp.fullRange
+  return vim.tbl_map(
+    ---@param diagnostic vim.Diagnostic
+    function(diagnostic)
       ---@type lsp.Range
-      or {
-        start = {
-          line = diagnostic.lnum,
-          character = diagnostic.col,
+      local range = diagnostic.user_data
+          and diagnostic.user_data.lsp
+          and diagnostic.user_data.lsp.fullRange
+        or {
+          start = {
+            line = diagnostic.lnum,
+            character = diagnostic.col,
+          },
+          ['end'] = {
+            line = diagnostic.end_lnum,
+            character = diagnostic.end_col,
+          },
+        }
+      return Element:foldable {
+        title = Element.title(
+          ('%s: %s'):format(range_to_string(range), markers[diagnostic.severity])
+        ),
+        body = {
+          Element:new {
+            -- So. #check foo gives back a diagnostic with *no* trailing newline
+            -- but #eval foo gives back one *with* a trailing newline.
+            -- VSCode displays both of them the same, so let's do that as well by
+            -- essentially stripping off one trailing newline if present in a
+            -- diagnostic message.
+            text = diagnostic.message:gsub('\n$', ''),
+          },
         },
-        ['end'] = {
-          line = diagnostic.end_lnum,
-          character = diagnostic.end_col,
-        },
+        gap = 0,
       }
-    return Element:foldable {
-      title = Element.title(
-        ('%s: %s'):format(range_to_string(range), markers[diagnostic.severity])
-      ),
-      body = {
-        Element:new {
-          -- So. #check foo gives back a diagnostic with *no* trailing newline
-          -- but #eval foo gives back one *with* a trailing newline.
-          -- VSCode displays both of them the same, so let's do that as well by
-          -- essentially stripping off one trailing newline if present in a
-          -- diagnostic message.
-          text = diagnostic.message:gsub('\n$', ''),
-        },
-      },
-      gap = 0,
-    }
-  end, lsp_diagnostics({ lnum = params.position.line }, bufnr))
+    end,
+    lsp_diagnostics({ lnum = params.position.line }, bufnr)
+  )
 end
 
 ---@param goal InteractiveGoal | InteractiveTermGoal

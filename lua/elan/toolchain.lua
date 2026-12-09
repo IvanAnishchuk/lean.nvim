@@ -23,7 +23,6 @@ local toolchain = {}
 ---Determine which toolchains are in use.
 ---@return string[] unused the unused toolchains currently installed
 ---@return ElanUsedToolchain[] used any used toolchains
-
 function toolchain.gc()
   local stdout = check_output { 'elan', 'toolchain', 'gc', '--json' }
   local result = vim.json.decode(stdout)
@@ -36,10 +35,12 @@ function toolchain.list()
   local state = elan.state()
   return vim
     .iter(state.toolchains.installed)
-    ---@param each ElanToolchain
-    :map(function(each)
-      return each.resolved_name
-    end)
+    :map(
+      ---@param each ElanToolchain
+      function(each)
+        return each.resolved_name
+      end
+    )
     :totable()
 end
 

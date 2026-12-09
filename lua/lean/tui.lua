@@ -5,7 +5,16 @@ local Window = require 'std.nvim.window'
 
 local log = require 'lean.log'
 
-local OverlayState -- defined after BufRenderer
+---Manages overlay lifecycle for a single BufRenderer.
+---@class OverlayState
+---@field private _renderer BufRenderer
+---@field private _images? ImageSet
+---@field private _handles? table<Element, integer>
+---@field private _autocmd? integer
+---@field private _augroup? integer
+---@field private _id integer
+---@field private _waiting boolean
+local OverlayState = {} -- its methods come after BufRenderer
 
 ---A fire-able event whose behavior is `Element`-specific.
 ---
@@ -51,7 +60,7 @@ local OverlayState -- defined after BufRenderer
 ---@field is_block boolean block-level element — starts on a new line when following content
 ---@field margin integer extra blank lines above and below this block (CSS-like margin; collapses with adjacent margins)
 ---@field line_prefix? LinePrefixSpec text prepended to every line within this element
----@field private __children Element[] this element's children
+---@field package __children Element[] this element's children
 ---@field private __async_init? fun(on_result: fun(Element):nil):nil
 ---@field private __foldable? Foldable only set on containers returned by `:foldable`
 ---@field __state? ElementStateHandle opt-in handle for carrying user-toggled state across rebuilds
@@ -316,19 +325,18 @@ function Element:concat(elements, sep, opts)
   }))
 end
 
----@generic T
----@class SelectionOpts<T>
----@field prompt string? the prompt to show when selecting a choice
----@field initial string the initial text to show
----@field format_item fun(T):string render the item to a string
+---@class SelectOpts<T>
+---@field prompt? string the prompt to show when selecting a choice
+---@field initial? T the choice to show initially, defaults to the first one
+---@field format_item? fun(item: T): string render the item to a string, defaults to tostring
 
 ---Create an element which represents a selectable choice.
 ---
 ---Parallels the HTML `<select>` tag.
 ---@generic T
 ---@param choices T[]
----@param opts? SelectionOpts<T>
----@param on_choice? fun(T):nil callback for when the choice is known
+---@param opts? SelectOpts<T>
+---@param on_choice? fun(choice: T): Element? callback for when the choice is known
 ---@return Element
 function Element.select(choices, opts, on_choice)
   if not on_choice then
@@ -584,21 +592,24 @@ function Element:render_lines(renderer)
   local function go(element)
     if element.__async_init and renderer then
       renderer.pending_elements[element] = true
-      element.__async_init(function(resolved_element) ---@type Element resolved_element
-        -- Carry state (foldable open/close, RefreshComponent polling
-        -- cancellation, ...) from the prior resolved subtree to the new
-        -- one. Without this, every async frame would orphan whatever
-        -- `__state` handles lived in the previous subtree — most
-        -- noticeably leaking RefreshComponent polling loops that then
-        -- compound into a render storm.
-        local previous = element.__children[1]
-        if previous then
-          Element.transfer_state(previous, resolved_element)
+      element.__async_init(
+        ---@param resolved_element Element
+        function(resolved_element)
+          -- Carry state (foldable open/close, RefreshComponent polling
+          -- cancellation, ...) from the prior resolved subtree to the new
+          -- one. Without this, every async frame would orphan whatever
+          -- `__state` handles lived in the previous subtree — most
+          -- noticeably leaking RefreshComponent polling loops that then
+          -- compound into a render storm.
+          local previous = element.__children[1]
+          if previous then
+            Element.transfer_state(previous, resolved_element)
+          end
+          element:set_children { resolved_element }
+          renderer.pending_elements[element] = nil
+          renderer:render()
         end
-        element:set_children { resolved_element }
-        renderer.pending_elements[element] = nil
-        renderer:render()
-      end)
+      )
       element.__async_init = nil -- only run once
     end
 
@@ -1039,16 +1050,7 @@ function BufRenderer:close()
   end
 end
 
----Manages overlay lifecycle for a single BufRenderer.
----@class OverlayState
----@field private _renderer BufRenderer
----@field private _images? ImageSet
----@field private _handles? table<Element, integer>
----@field private _autocmd? integer
----@field private _augroup? integer
----@field private _id integer
----@field private _waiting boolean
-OverlayState = {}
+-- OverlayState's class annotations are at its declaration, at the top of this file.
 OverlayState.__index = OverlayState
 
 local overlay_id_counter = 0
@@ -1840,6 +1842,7 @@ local function select_many(choices, opts, on_choices)
     children = vim
       .iter(ipairs(choices))
       :map(function(i, choice)
+        ---@type Element
         local self
         self = Element:new {
           text = totext(selected[i], choice),

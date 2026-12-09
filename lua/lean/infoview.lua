@@ -179,9 +179,9 @@ vim.api.nvim_create_autocmd('LspAttach', {
 ---@field buffer Buffer the buffer for this pin's output
 ---@field window Window the window showing this pin's buffer
 ---@field private __data_element Element
----@field private __settled? { uri: string, element: Element } what was last shown once Lean had finished processing
----@field private __stale? boolean whether `__settled` is being shown while Lean processes
----@field private __last_processing? LeanFileProgressKind last observed processing state at this pin's position
+---@field package __settled? { uri: string, element: Element } what was last shown once Lean had finished processing
+---@field package __stale? boolean whether `__settled` is being shown while Lean processes
+---@field package __last_processing? LeanFileProgressKind last observed processing state at this pin's position
 ---@field private __element Element
 ---@field private __extmark number
 ---@field private __extmark_buffer Buffer
@@ -189,7 +189,7 @@ vim.api.nvim_create_autocmd('LspAttach', {
 ---@field private __extmark_virt_text table
 ---@field private __tick integer
 ---@field private __infoview Infoview
----@field private __renderer BufRenderer
+---@field package __renderer BufRenderer
 ---@field private __request_update fun(pin: Pin)
 ---@field private __has_pending_update fun(): boolean
 ---@field private __instrumentation PinInstrumentation
@@ -210,9 +210,9 @@ local __next_buffer_id = 0
 ---@field last_window Window
 ---@field view_options InfoviewViewOptions
 ---@field private __auto_diff_pin boolean
----@field private __diff_pin Pin
----@field private __win_event_disable boolean
----@field private __last_trace_query string?
+---@field package __diff_pin Pin
+---@field package __win_event_disable boolean
+---@field package __last_trace_query string?
 ---@field private __contents_for fun(params: lsp.TextDocumentPositionParams, view_options: InfoviewViewOptions, sw: std.Stopwatch): Element
 ---@field window Window
 ---@field private __orientation "vertical"|"horizontal"
@@ -1676,7 +1676,8 @@ local function wrap_content_blocks(blocks, params)
   new_data_element = Element:concat(blocks, '\n\n', {
     ---@type EventCallbacks
     events = {
-      clear_all = function(ctx) ---@param ctx ElementEventContext
+      ---@param ctx ElementEventContext
+      clear_all = function(ctx)
         ctx.clear_all_tooltips()
         Locations.clear(params)
         ctx.jump_to_last_window()

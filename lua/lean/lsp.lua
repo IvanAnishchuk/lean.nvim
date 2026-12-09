@@ -74,7 +74,8 @@ function lsp.restart_file(bufnr)
   local uri = vim.uri_from_bufnr(bufnr)
 
   client:notify(ms.textDocument_didClose, { textDocument = { uri = uri } })
-  local params = { ---@type LeanDidOpenTextDocumentParams
+  ---@type LeanDidOpenTextDocumentParams
+  local params = {
     textDocument = {
       version = 0,
       uri = uri,

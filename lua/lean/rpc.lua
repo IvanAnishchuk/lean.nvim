@@ -157,9 +157,9 @@ end
 ---@field session_id? integer
 ---@field connect_err? LspError
 ---@field on_connected std.async.Event
----@field keepalive_timer? uv_timer_t
+---@field keepalive_timer? uv.uv_timer_t
 ---@field to_release RpcRef[]
----@field release_timer? uv_timer_t
+---@field release_timer? uv.uv_timer_t
 ---@field metrics SessionMetrics
 local Session = {}
 Session.__index = Session
@@ -659,7 +659,7 @@ end
 ---are tagged with 'highlighted'.
 ---@param query string
 ---@param msg TaggedText.MsgEmbed
----@return TaggedText.HighlightedMsgEmbed
+---@return TaggedText<HighlightedMsgEmbed>
 ---@return LspError error
 function ReconnectingSubsession:highlightMatches(query, msg)
   return self:call('Lean.Widget.highlightMatches', { query = query, msg = msg })

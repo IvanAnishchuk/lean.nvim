@@ -2,7 +2,6 @@ local inductive = require 'std.inductive'
 
 local Element = require('lean.tui').Element
 
----@generic T
 ---@class TaggedText<T>
 
 ---The minimal structure needed to represent "string with interesting (tagged) substrings".

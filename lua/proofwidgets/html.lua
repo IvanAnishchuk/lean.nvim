@@ -93,7 +93,7 @@ end
 ---@param table_children Html[]
 ---@param ctx RenderContext
 ---@param opts? table
----@return (TableRow|TableHeader)[]
+---@return table[] rows the header and body rows, as `Table.render` takes them
 local function collect_table_rows(self, table_children, ctx, opts)
   local rows = {}
   for _, child in ipairs(table_children) do

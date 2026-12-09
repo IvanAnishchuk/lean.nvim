@@ -132,7 +132,7 @@ interactive_diagnostic.MsgEmbed = inductive('MsgEmbed', {
   end,
 })
 
----@class TaggedText.MsgEmbed: TaggedText
+---@class TaggedText.MsgEmbed: TaggedText<MsgEmbed>
 ---@field append? TaggedText.MsgEmbed[]
 ---@field tag? {[1]: MsgEmbed, [2]: ''} the second field happens to always the empty string
 
@@ -141,8 +141,7 @@ interactive_diagnostic.TaggedTextMsgEmbed = TaggedText('MsgEmbed', function(msg_
 end)
 
 ---Check whether a TaggedText<MsgEmbed> contains any trace embeds.
----@param msg TaggedText.MsgEmbed
----@return boolean
+---@type fun(msg: TaggedText.MsgEmbed): boolean
 interactive_diagnostic.is_trace_message = interactive_diagnostic.TaggedTextMsgEmbed:match {
   text = function()
     return false

@@ -18,7 +18,7 @@ local inductive = require 'std.inductive'
 ---  - (a subexpression of) the type of one of the hypotheses; or
 ---  - (a subexpression of) the value of one of the let-bound hypotheses; or
 ---  - (a subexpression of) the goal type.
----@class GoalLocation: Inductive
+---@class GoalLocation: Inductive<GoalLocation>
 ---@field with_subexpr_pos fun(self:GoalLocation, pos:SubexprPos):GoalLocation
 local GoalLocation = inductive('GoalLocation', {
   hyp = {
