@@ -215,6 +215,10 @@ local commands = {
   LeanModuleImportedBy = function()
     require('lean.module_hierarchy').show_imported_by()
   end,
+
+  LeanFetchCache = function()
+    require('lean.project').fetch_cache()
+  end,
 }
 
 ---Whether `lean.init` has run, i.e. whether our plugin files have been
@@ -258,6 +262,9 @@ function lean.init()
   vim.api.nvim_create_user_command('LeanLoogle', function(opts)
     require('lean.loogle').pick(opts.args)
   end, { nargs = '*', desc = 'Search Loogle, inserting the name of the chosen result.' })
+  vim.api.nvim_create_user_command('LeanBuild', function(opts)
+    require('lean.project').build(opts.fargs)
+  end, { nargs = '*', desc = 'Build the Lean project (or just the given targets) with Lake.' })
 end
 
 ---Try to find what version of `lean.nvim` this is.
