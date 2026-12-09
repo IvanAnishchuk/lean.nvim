@@ -29,7 +29,7 @@ local REF = 'v0.0.45'
 codicons.base_url = ('https://raw.githubusercontent.com/microsoft/vscode-codicons/%s/'):format(REF)
 
 ---Where downloaded icons live. Exposed (only) for use in tests.
-codicons.cache_dir = vim.fs.joinpath(vim.fn.stdpath 'cache', 'lean.nvim', 'codicons', REF)
+codicons.cache_dir = vim.fs.joinpath(tostring(vim.fn.stdpath 'cache'), 'lean.nvim', 'codicons', REF)
 
 ---Repository-relative paths for the files we download.
 ---@param filename string a filename within our cache directory
@@ -133,6 +133,7 @@ local function load_codepoints()
     return nil
   end
   codepoints = {}
+  ---@cast mapping table<string, string[]>
   for codepoint, names in pairs(mapping) do
     for _, name in ipairs(names) do
       codepoints[name] = tonumber(codepoint)
@@ -195,7 +196,7 @@ local function glyph(name)
   if not codepoint then
     return nil
   end
-  return Element:new { text = vim.fn.nr2char(codepoint, 1) }
+  return Element:new { text = vim.fn.nr2char(codepoint, true) }
 end
 
 ---@class CodiconOpts

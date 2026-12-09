@@ -15,7 +15,6 @@ local async = require 'std.async'
 ---@param params T
 ---@param callback fun(result: S):nil
 ---@param retries? integer the maximum number of attempts to make, 10 by default
----@return fun():nil cancel a callable which can cancel the request before it has finished
 return function(sess, name, params, callback, retries)
   async.run(function()
     local id, err = sess:call(name .. '._cancellable', params)
@@ -51,7 +50,5 @@ return function(sess, name, params, callback, retries)
         end)
       end)
     end)
-
-    return cancel
   end)
 end

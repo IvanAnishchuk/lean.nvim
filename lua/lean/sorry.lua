@@ -18,7 +18,8 @@ local function calculate_indent(line)
   end
 
   if vim.bo.filetype == 'lean' then
-    local line_text = vim.fn.getline(line):gsub('^%s*', '')
+    local text = vim.fn.getline(line) --[[@as string]]
+    local line_text = text:gsub('^%s*', '')
     if line_text:sub(1, 2) == '\194\183' then
       indent = indent + 2
     end
@@ -31,8 +32,12 @@ return {
   ---Fill the current cursor position with `sorry`s to discharge all goals.
   fill = function()
     local client = lsp.client_for(0)
+    if not client then
+      return
+    end
     local params = vim.lsp.util.make_position_params(0, 'utf-16')
 
+    ---@diagnostic disable-next-line: param-type-mismatch -- a Lean extension method, unknown to neovim's list
     local response = client:request_sync('$/lean/plainGoal', params, 1000, 0)
     ---@type PlainGoal?
     local result = response and response.result

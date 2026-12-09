@@ -6,7 +6,7 @@ function subprocess.check_output(...)
   local process = vim.system(...)
   local result = process:wait()
   if result.code == 0 then
-    return result.stdout
+    return result.stdout or ''
   end
 
   error(

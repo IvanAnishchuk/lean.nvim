@@ -9,6 +9,7 @@ local log = require 'vim.lsp.log'
 local Buffer = require 'std.nvim.buffer'
 local Window = require 'std.nvim.window'
 
+local config = require 'lean.config'
 local infoview = require 'lean.infoview'
 
 local stderr = {}
@@ -34,7 +35,7 @@ local function open_window(stderr_buffer)
     stderr_window = Window:current()
   end
   stderr_window.o.winhighlight = '' -- don't inherit from split source
-  stderr_window:set_height(require 'lean.config'().stderr.height)
+  stderr_window:set_height(config().stderr.height)
   stderr_buffer.o.filetype = 'leanstderr'
   initial_window:make_current()
   return stderr_window
@@ -76,7 +77,7 @@ local initialized = false
 ---Runs automatically via our Lean ftplugin, i.e. lazily when opening Lean
 ---buffers.
 function stderr.init()
-  if initialized or require 'lean.config'().stderr.enable == false then
+  if initialized or config().stderr.enable == false then
     return
   end
   initialized = true
@@ -87,6 +88,7 @@ function stderr.init()
   -- `vim.lsp.log._self.error(...)` with first arg `'transport'`; older nvim
   -- calls `vim.lsp.log.error(...)` with first arg `'rpc'`. Patch the table
   -- the transport actually reads from in either case.
+  ---@diagnostic disable-next-line: undefined-field -- private, and only there on neovim 0.13+
   local target = log._self or log
   local old_error = target.error
 
@@ -104,7 +106,7 @@ function stderr.init()
       and select(3, ...) == 'stderr'
     then
       local chunk = select(4, ...)
-      local on_lines = require 'lean.config'().stderr.on_lines or stderr.show
+      local on_lines = config().stderr.on_lines or stderr.show
       on_lines(chunk)
     end
     old_error(...)

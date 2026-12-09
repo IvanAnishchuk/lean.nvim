@@ -22,12 +22,12 @@ end
 ---Wait for the LSP client to be ready for the current buffer.
 ---@return vim.lsp.Client
 function Wait:for_lsp()
-  local client
+  local client ---@type vim.lsp.Client?
   self:_wait('LSP ready', function()
     client = lsp.client_for(0)
     return client and client.initialized or false
   end)
-  return client
+  return assert(client)
 end
 
 ---Wait until the server finishes processing the cursor position.
@@ -86,6 +86,7 @@ end
 function Wait:for_ileans()
   local client = self:for_lsp()
   local params = lsp.make_wait_for_ileans_params()
+  ---@diagnostic disable-next-line: param-type-mismatch -- a Lean extension method, unknown to neovim's list
   client:request_sync('$/lean/waitForILeans', params, self.timeout)
   return client
 end
@@ -95,6 +96,7 @@ end
 function Wait:for_diagnostics()
   local client = self:for_lsp()
   local params = lsp.make_wait_for_diagnostics_params()
+  ---@diagnostic disable-next-line: param-type-mismatch -- a Lean extension method, unknown to neovim's list
   client:request_sync('textDocument/waitForDiagnostics', params, self.timeout)
   return client
 end

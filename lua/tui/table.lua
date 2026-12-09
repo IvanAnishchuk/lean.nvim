@@ -40,6 +40,10 @@ local function render_row(elements, col_widths, widths, max_prefix)
 end
 
 ---Render a header row and its separator into result Elements.
+---@param elements Element[]
+---@param col_widths integer[]
+---@param widths integer[]
+---@param max_prefix integer
 local function render_header(elements, col_widths, widths, max_prefix)
   local sep_parts = {}
   for c, w in ipairs(col_widths) do

@@ -11,7 +11,7 @@
 ---@param defs ConstructorDefs A table of constructor definitions
 ---@return Inductive<any>
 return function(name, defs)
-  local Type = {}
+  local Type = {} ---@type table<string, any>
 
   local to_obj
 
@@ -83,7 +83,9 @@ return function(name, defs)
       if not constructor_names[constructor_name] then
         error(('Invalid %s constructor: %s'):format(name, constructor_name))
       end
-      return arms[constructor_name](value, ...)
+      return arms[
+        constructor_name --[[@as string]]
+      ](value, ...)
     end
   end
 

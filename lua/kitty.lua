@@ -154,7 +154,7 @@ pcall(
 ]]
 )
 
-local cell_size_cache
+local cell_size_cache ---@type { width: integer, height: integer }?
 
 -- TIOCGWINSZ: macOS = 0x40087468, Linux = 0x5413.
 local TIOCGWINSZ = jit.os == 'Linux' and 0x5413 or 0x40087468
@@ -168,6 +168,7 @@ function kitty.cell_size()
 
   local ok, ws = pcall(ffi.new, 'struct kitty_winsize')
   if ok then
+    ---@cast ws { ws_row: integer, ws_col: integer, ws_xpixel: integer, ws_ypixel: integer }
     local rc = ffi.C.ioctl(2, TIOCGWINSZ, ws)
     if rc == 0 and ws.ws_xpixel > 0 and ws.ws_ypixel > 0 then
       cell_size_cache = {
@@ -190,7 +191,7 @@ vim.api.nvim_create_autocmd('VimResized', {
 })
 
 ---Compute how many terminal rows an image of the given pixel height occupies.
----@param pixel_height integer
+---@param pixel_height number
 ---@return integer
 function kitty.rows_for_height(pixel_height)
   return math.max(1, math.ceil(pixel_height / kitty.cell_size().height))

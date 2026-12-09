@@ -31,7 +31,7 @@ local InteractiveCode
 ---@param tag TaggedText.SubExprInfo
 ---@param sess ReconnectingSubsession
 ---@param locations? Locations
----@param self_renderer? function renderer for recursive child code (defaults to InteractiveCode)
+---@param self_renderer? function|Inductive<any> renderer for recursive child code (defaults to InteractiveCode)
 local function render_subexpr_info(subexpr_info, tag, sess, locations, self_renderer)
   self_renderer = self_renderer or InteractiveCode
 
@@ -158,7 +158,7 @@ local function render_subexpr_info(subexpr_info, tag, sess, locations, self_rend
     -- same structural position.
     element.tooltip_id =
       vim.json.encode(locations:template_with_subexpr_pos(subexpr_info.subexprPos))
-    local diff_hl = element.hlgroups ---@type string[]?
+    local diff_hl = element.hlgroups --[[@as string[]?]]
     function element.hlgroups()
       local selected = locations:is_subexpr_selected(subexpr_info.subexprPos)
       if diff_hl and selected then
@@ -208,6 +208,7 @@ HighlightedInteractiveCode = TaggedText(
 )
 
 -- Exposed as a property to avoid changing the module return value.
+---@diagnostic disable-next-line: assign-type-mismatch -- an extra property, not a constructor
 InteractiveCode.Highlighted = HighlightedInteractiveCode
 
 return InteractiveCode

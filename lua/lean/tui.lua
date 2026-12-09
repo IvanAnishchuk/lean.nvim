@@ -59,6 +59,7 @@ local OverlayState = {} -- its methods come after BufRenderer
 ---@field margin integer extra blank lines above and below this block (CSS-like margin; collapses with adjacent margins)
 ---@field line_prefix? LinePrefixSpec text prepended to every line within this element
 ---@field package __children Element[] this element's children
+---@field overlay? ImageOverlay an image drawn over this element's cells
 ---@field private __async_init? fun(on_result: fun(Element):nil):nil
 ---@field private __foldable? Foldable only set on containers returned by `:foldable`
 ---@field __state? ElementStateHandle opt-in handle for carrying user-toggled state across rebuilds
@@ -79,6 +80,7 @@ Element.__index = Element
 ---@field path? PathNode[] Current cursor path
 ---@field last_window? Window window of the last event
 ---@field keymaps table Extra keymaps (inherited by tooltips)
+---@field pending_elements table<Element, boolean> elements whose asynchronous content has not arrived yet
 ---@field hover_range? integer[][] (0,0)-range of the highlighted node
 ---@field tooltip? BufRenderer currently open tooltip
 ---@field tooltips table<string, Element> open interactive tooltip contents, keyed by `path_key`
@@ -102,6 +104,7 @@ BufRenderer.__index = BufRenderer
 ---@field hlgroups? string[]|fun():string[]|nil highlight group(s) or a function returning them
 ---@field highlightable boolean? (for buffer rendering) highlight this element when hovering
 ---@field children? Element[] this element's children
+---@field overlay? ImageOverlay an image drawn over this element's cells
 ---@field url? string a URI to associate with this element, rendered as an OSC 8 terminal hyperlink
 ---@field is_block? boolean block-level element — starts on a new line when following content
 ---@field margin? integer extra blank lines above and below this block (CSS-like margin; collapses with adjacent margins)
@@ -161,6 +164,8 @@ function Element:titled(opts)
 end
 
 ---@class FoldableElementArgs: TitledElementArgs
+---@field title Element the title element, which a foldable always has
+---@field on_close? fun():nil called each time the section closes
 ---@field open? boolean whether initially open (defaults to true)
 ---@field on_open? fun(body: Element):nil called with the body element each time the section opens
 ---@field events? EventCallbacks extra events fired on the whole title row (alongside the built-in click-to-toggle)
@@ -196,8 +201,8 @@ function Element:foldable(opts)
   -- `container` and `layout` are forward-declared so the foldable handle
   -- can close over them; their values are assigned below before the handle
   -- is ever exercised.
-  local container
-  local layout
+  local container ---@type Element
+  local layout ---@type fun(open: boolean): Element
 
   ---@type Foldable
   local foldable = {
@@ -237,7 +242,7 @@ function Element:foldable(opts)
 
   layout = function(open)
     if open then
-      return self:titled { title = title_row, body = { body }, gap = opts.gap }
+      return assert(self:titled { title = title_row, body = { body }, gap = opts.gap })
     end
     return title_row
   end
@@ -301,26 +306,24 @@ end
 ---@param elements Element[]
 ---@param sep string
 ---@param opts ElementNewArgs?
----@return Element?
+---@return Element joined nothing at all (`nil`) if `elements` is empty, which callers building a `children` list rely on
 function Element:concat(elements, sep, opts)
   if #elements == 0 then
     vim.validate('opts', opts, 'nil')
-    return
+    return nil --[[@as Element]]
   elseif #elements == 1 then
     return opts and self:new(vim.tbl_extend('error', opts, { children = { elements[1] } }))
       or elements[1]
   end
 
-  return self:new(vim.tbl_extend('error', opts or {}, {
-    children = vim.iter(elements):fold(nil, function(acc, k)
-      if not acc then
-        return { k }
-      end
-      table.insert(acc, Element:new { text = sep })
-      table.insert(acc, k)
-      return acc
-    end),
-  }))
+  local children = {} ---@type Element[]
+  for i, element in ipairs(elements) do
+    if i > 1 then
+      table.insert(children, Element:new { text = sep })
+    end
+    table.insert(children, element)
+  end
+  return self:new(vim.tbl_extend('error', opts or {}, { children = children }))
 end
 
 ---@class SelectOpts<T>
@@ -342,16 +345,18 @@ function Element.select(choices, opts, on_choice)
       return Element:new { text = choice }
     end
   end
-  opts = vim.tbl_extend('keep', opts or {}, {
-    initial = choices[1],
-    format_item = tostring,
-  })
+  opts = opts or {}
+  local format_item = opts.format_item or tostring
+  local initial = opts.initial
+  if initial == nil then
+    initial = choices[1]
+  end
 
   local selected = Element:new {}
   local function update_selected(choice)
-    selected:set_children { Element:new { text = opts.format_item(choice) } }
+    selected:set_children { Element:new { text = format_item(choice) } }
   end
-  update_selected(opts.initial)
+  update_selected(initial)
 
   return Element:new {
     children = {
@@ -363,7 +368,7 @@ function Element.select(choices, opts, on_choice)
     events = {
       click = function(ctx)
         vim.ui.select(choices, {
-          format_item = opts.format_item,
+          format_item = format_item,
           prompt = opts.prompt,
         }, function(choice)
           if not choice then
@@ -434,7 +439,7 @@ function Element.link(args)
   local events = args.events
   if not events then
     local action = args.action or function()
-      vim.ui.open(args.url)
+      vim.ui.open(assert(args.url))
     end
     events = { click = action }
   end
@@ -532,7 +537,7 @@ end
 ---@return { lines: string[], highlights: { hlgroup: string, start_pos: integer[], end_pos: integer[] }[], urls: { url: string, start_pos: integer[], end_pos: integer[] }[], width: integer, height: integer, positions: PositionMap }
 function Element:render_lines(renderer)
   log:trace { message = 'rendering element to lines', name = self.name }
-  local lines = { '' }
+  local lines = { '' } ---@type string[]
   local highlights = {}
   local urls = {}
   local positions = {} ---@type PositionMap
@@ -577,7 +582,7 @@ function Element:render_lines(renderer)
   -- active prefixes (e.g. blockquote bars) to the freshly opened line.
   local function emit_newlines(n)
     for _ = 1, n do
-      width = math.max(width, vim.fn.strdisplaywidth(lines[line_idx]))
+      width = math.max(width, vim.fn.strdisplaywidth(lines[line_idx] or ''))
       line_idx = line_idx + 1
       lines[line_idx] = ''
       col = 0
@@ -721,7 +726,7 @@ function Element:render_lines(renderer)
   end
 
   go(self)
-  width = math.max(width, vim.fn.strdisplaywidth(lines[line_idx]))
+  width = math.max(width, vim.fn.strdisplaywidth(lines[line_idx] or ''))
 
   return {
     lines = lines,
@@ -769,20 +774,20 @@ end
 ---Find the innermost element along a path satisfying a predicate.
 ---@param path PathNode[]
 ---@param check fun(_, element:Element):any
----@return Element found The element satisfying check
----@return Element[] stack The element stack up to and including that element
----@return PathNode[] subpath The subpath up to that element
----@overload fun(path: PathNode[], check):nil if no element is found
+---@return Element? found The element satisfying check, or nothing if there is none
+---@return Element[]? stack The element stack up to and including that element
+---@return PathNode[]? subpath The subpath up to that element
 function Element:find_innermost_along(path, check)
   local stack, _ = self:div_from_path(path)
   if stack == nil then
-    return
+    return nil, nil, nil
   end
 
   local i, element = vim.iter(stack):enumerate():rfind(check)
   if i then
     return element, vim.list_slice(stack, 1, i), vim.list_slice(path, 1, i)
   end
+  return nil, nil, nil
 end
 
 ---Iterate over this element's direct children.
@@ -805,7 +810,8 @@ function Element:event(path, event, ...)
   local args = { ... }
 
   async.run(function()
-    return event_element.events[event](unpack(args))
+    ---@diagnostic disable-next-line: param-type-mismatch -- the arguments are whatever the caller passed
+    event_element.events[event](unpack(args))
   end)
   return true
 end
@@ -1185,32 +1191,35 @@ function OverlayState:render()
   local positions = {}
   local needs_rebuild = not self._images
 
+  local images = self._images or kitty.ImageSet:new()
+  local handles = not needs_rebuild and self._handles or {}
+
   if needs_rebuild then
-    self._images = kitty.ImageSet:new()
-    self._handles = {}
+    self._images = images
+    self._handles = handles
 
     for element, pos in pairs(renderer.positions) do
       if element.overlay then
-        local handle = self._images:add(
+        local handle = images:add(
           element.overlay.data,
           element.overlay.width,
           element.overlay.height,
           element.overlay.format
         )
-        self._handles[element] = handle
+        handles[element] = handle
         positions[handle] = display_pos(pos)
       end
     end
   else
     for element, pos in pairs(renderer.positions) do
-      local handle = self._handles[element]
+      local handle = handles[element]
       if handle then
         positions[handle] = display_pos(pos)
       end
     end
   end
 
-  self._images:place_all(win, positions)
+  images:place_all(win, positions)
 
   if next(positions) and not self._autocmd then
     local winid = win.id
@@ -1327,7 +1336,7 @@ function BufRenderer:render()
   self.buffer.o.modifiable = true
   -- XXX: Again I do not understand why tests occasionally are flaky,
   --      complaining about invalid buffer names, if we don't have this pcall.
-  local ok, err = pcall(Buffer.set_lines, self.buffer, result.lines)
+  local ok, err = pcall(Buffer.set_lines, self.buffer, result.lines --[[@as string[] ]])
   if not ok then
     log:error {
       message = 'infoview failed to update',
@@ -1367,7 +1376,7 @@ function BufRenderer:render()
       )
           and position
         or ep.start_pos
-      self.last_window:set_cursor { pos[1] + 1, pos[2] }
+      assert(self.last_window):set_cursor { pos[1] + 1, pos[2] }
     end
   end
 
@@ -1378,13 +1387,13 @@ end
 
 function BufRenderer:enter_tooltip()
   if self.tooltip and self.tooltip:last_window_valid() then
-    self.tooltip.last_window:make_current()
+    assert(self.tooltip.last_window):make_current()
   end
 end
 
 function BufRenderer:goto_parent_tooltip()
   if self.parent and self.parent:last_window_valid() then
-    self.parent.last_window:make_current()
+    assert(self.parent.last_window):make_current()
   end
 end
 
@@ -1477,8 +1486,8 @@ function BufRenderer:update_cursor(window)
   end
 
   local path_before = self.path
-  local cursor_pos = self.last_window:cursor()
-  local new_path = self:path_from_pos { cursor_pos[1] - 1, cursor_pos[2] }
+  local cursor_pos = assert(self.last_window):cursor()
+  local new_path = self:path_from_pos { cursor_pos[1] - 1, cursor_pos[2] } --[[@as integer[] ]]
   if new_path then
     self.path = new_path
 
@@ -1512,7 +1521,7 @@ function BufRenderer:hover(force_update_highlight)
   -- A tooltip is either static (attached to the element, e.g. a link's URL) or
   -- an open interactive tooltip, whose content lives in the renderer's store
   -- keyed by path so it survives element-tree rebuilds.
-  local hover_element, tt_parent_element, new_tooltip_element
+  local hover_element, tt_parent_element, new_tooltip_element ---@type Element?, Element?, Element?
   local tt_parent_element_path
   for i = #stack, 1, -1 do
     if not hover_element and stack[i].highlightable then
@@ -1561,8 +1570,10 @@ function BufRenderer:hover(force_update_highlight)
 
     -- The anchor window can be gone by the time an async update lands
     -- (e.g. the tooltip chain was dismissed while we were rendering).
+    local anchor = self.positions and self.positions[tt_parent_element]
     if
-      not self.tooltip:last_window_valid()
+      anchor
+      and not self.tooltip:last_window_valid()
       and self.last_window
       and self.last_window:is_valid()
     then
@@ -1573,14 +1584,14 @@ function BufRenderer:hover(force_update_highlight)
         style = 'minimal',
         width = self.tooltip.width,
         height = self.tooltip.height,
-        bufpos = self.positions[tt_parent_element].start_pos,
+        bufpos = anchor.start_pos,
         zindex = 50 + self.tooltip.buffer.bufnr, -- later tooltips are guaranteed to have greater buffer handles
       }
     end
   end
 
-  if hover_element then
-    local hp = self.positions[hover_element]
+  local hp = hover_element and self.positions and self.positions[hover_element]
+  if hp then
     self.hover_range = { hp.start_pos, hp.end_pos }
   else
     self.hover_range = nil
@@ -1649,7 +1660,7 @@ function BufRenderer:make_event_context(event_path)
     if not element then
       return nil
     end
-    return element.tooltip_id or path_key(subpath)
+    return element.tooltip_id or path_key(assert(subpath))
   end
 
   ---@type ElementEventContext
@@ -1662,7 +1673,7 @@ function BufRenderer:make_event_context(event_path)
     end,
     jump_to_last_window = function()
       if self:last_window_valid() then
-        self.last_window:make_current()
+        assert(self.last_window):make_current()
       end
     end,
     tooltip_open = function()
@@ -1782,7 +1793,7 @@ function BufRenderer:enter_win()
     deepest = deepest.tooltip
   end
   if deepest:last_window_valid() then
-    deepest.last_window:make_current()
+    assert(deepest.last_window):make_current()
   end
 end
 
@@ -1803,18 +1814,17 @@ end
 local function select_many(choices, opts, on_choices)
   -- This doesn't exist on `vim.ui` yet. See e.g. neovim/neovim#18161
   -- though the PR is essentially stale/abandoned.
-  opts = vim.tbl_extend('keep', opts or {}, {
-    format_item = tostring,
-    start_selected = function(_)
-      return true
-    end,
-    title = 'Select one or more of:',
-  })
+  opts = opts or {}
+  local format_item = opts.format_item or tostring
+  local start_selected = opts.start_selected or function(_)
+    return true
+  end
+  local title = opts.title or 'Select one or more of:'
 
   local modal = (opts.relative_window or Window:current()):modal {
     enter = true,
     style = 'minimal',
-    title = opts.title,
+    title = title,
     footer = '<Tab>: toggle, <CR>: confirm, <Esc>: cancel',
     footer_pos = 'center',
     bufpos = { 100, 10 },
@@ -1824,7 +1834,7 @@ local function select_many(choices, opts, on_choices)
   }
   modal.window.o.winfixbuf = true
 
-  local selected = vim.iter(choices):map(opts.start_selected):totable()
+  local selected = vim.iter(choices):map(start_selected):totable()
 
   ---Format a choice as text.
   ---@param select boolean whether the choice is selected or not
@@ -1832,7 +1842,7 @@ local function select_many(choices, opts, on_choices)
   ---@return string
   local function totext(select, choice)
     local icon = select and '✅' or '❌'
-    return (' %s %s\n'):format(icon, opts.format_item(choice))
+    return (' %s %s\n'):format(icon, format_item(choice))
   end
 
   local element = Element:new {

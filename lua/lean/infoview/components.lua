@@ -107,10 +107,10 @@ local function wrap_goals(params, goal, children)
   end
 
   return {
-    Element:titled {
+    assert(Element:titled {
       title = Element.title(title, 'leanInfoGoals'),
       body = children,
-    },
+    }),
   }
 end
 
@@ -142,8 +142,9 @@ end
 ---@return LspError?
 function components.term_goal_at(sess, view_options)
   local term_goal, err = sess:getInteractiveTermGoal()
-  term_goal = term_goal and interactive_goal.interactive_term_goal(term_goal, sess, view_options)
-  return term_goal, err
+  local rendered = term_goal
+    and interactive_goal.interactive_term_goal(term_goal, sess, view_options)
+  return rendered, err
 end
 
 ---Retrieve the interactive diagnostics at the given line.
@@ -179,7 +180,7 @@ function components.diagnostics_at(sess)
   local filtered = vim.iter(diagnostics):filter(function(each)
     return not diagnostic.is_goals_accomplished(each)
   end)
-  return components.interactive_diagnostics(filtered, line, sess), err
+  return components.interactive_diagnostics(filtered:totable(), line, sess), err
 end
 
 ---@param sess ReconnectingSubsession

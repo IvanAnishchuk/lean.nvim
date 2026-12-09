@@ -33,8 +33,10 @@ return function(ctx, props)
   local accept = props.acceptSuggestionProps
   local content ---@type string|Element
   if accept.kind == 'text' then
+    ---@cast accept AcceptSuggestionText
     content = accept.linkText
   elseif accept.kind == 'icon' then
+    ---@cast accept AcceptSuggestionIcon
     local name = ('[%s]'):format(accept.codiconName)
     local icon = codicons.element(accept.codiconName, { fallback = Element:new { text = name } })
       or Element:new { text = name }

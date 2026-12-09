@@ -72,6 +72,14 @@
 ---@field none? string shown when there are no goals, e.g. between goals (default "No goals.")
 ---@field some? fun(n: integer): string? the header for `n` (≥ 1) goals, or `nil` for no header (default: no header for a single goal, otherwise "N goals")
 
+---@class lean.infoview.messages.goals.MergedConfig: lean.infoview.messages.goals.Config
+---@field accomplished string shown when a proof is complete
+---@field none string shown when there are no goals
+---@field some fun(n: integer): string? the header for `n` (≥ 1) goals, or `nil` for no header
+
+---@class lean.infoview.messages.MergedConfig: lean.infoview.messages.Config
+---@field goals lean.infoview.messages.goals.MergedConfig the header shown above the goals
+
 ---@class lean.infoview.Config
 ---@field autoopen? boolean|fun():boolean whether to automatically open infoviews when entering Lean buffers (default true)
 ---@field width? number width of vertical infoviews, as columns or a fraction of the screen if at most 1 (default 1/3)
@@ -101,7 +109,7 @@
 ---@field update_cooldown integer milliseconds to debounce cursor-move updates
 ---@field view_options InfoviewViewOptions
 ---@field severity_markers table<lsp.DiagnosticSeverity, string> characters to use for denoting diagnostic severity
----@field messages lean.infoview.messages.Config the header shown above the goals
+---@field messages lean.infoview.messages.MergedConfig the header shown above the goals
 
 ---Configuration for the language server.
 ---@class lean.lsp.Config
@@ -204,7 +212,7 @@ local DEFAULTS = {
     should_modify = function(self, path)
       path = path or vim.api.nvim_buf_get_name(0)
       return not vim.iter(self.nomodifiable):any(function(pattern)
-        return path:match(pattern)
+        return path:match(pattern) ~= nil
       end)
     end,
   },

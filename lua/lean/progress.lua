@@ -56,9 +56,10 @@ function M.percentage(bufnr)
     return 100
   end
 
-  local finished = vim.iter(proc_info):fold(0, function(acc, range)
-    return acc + range.range['end'].line - range.range.start.line
-  end)
+  local finished = 0 ---@type number
+  for _, range in ipairs(proc_info) do
+    finished = finished + range.range['end'].line - range.range.start.line
+  end
   return 100 - 100 * finished / vim.api.nvim_buf_line_count(bufnr)
 end
 

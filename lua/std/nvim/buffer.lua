@@ -217,7 +217,7 @@ function Buffer:set_lines(replacement, start, end_, strict_indexing)
     self.bufnr,
     start or 0,
     end_ or -1,
-    strict_indexing == nil and true or strict_indexing,
+    strict_indexing ~= false,
     replacement
   )
 end
@@ -309,7 +309,7 @@ end
 ---
 ---See nvim_create_autocmd() for details.
 ---
----@param event string|string[] The event or events.
+---@param event vim.api.keyset.events|vim.api.keyset.events[] The event or events.
 ---@param opts table The autocmd options (callback, etc). Buffer will be set automatically.
 ---@return integer autocmd_id
 function Buffer:create_autocmd(event, opts)

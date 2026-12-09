@@ -23,7 +23,7 @@ local goals = require 'lean.goals'
 local log = require 'lean.log'
 local rpc = require 'lean.rpc'
 
----@alias WidgetRenderer fun(ctx: RenderContext, props: any, hash: string): Element[]?
+---@alias WidgetRenderer fun(ctx: RenderContext, props: any, hash: string): Element?
 
 ---A Lean user widget.
 ---@class Widget
@@ -112,11 +112,14 @@ end
 ---@param new_text string the replacement text
 ---@return Element
 function RenderContext:edit_link(content, range, new_text)
-  local text, children
+  local text ---@type string?
+  local children ---@type Element[]?
   if type(content) == 'string' then
     text = content
   else
-    children = { content }
+    children = {
+      content --[[@as Element]],
+    }
   end
   return Element.link {
     text = text,
@@ -153,6 +156,7 @@ end
 
 ---The goals at the current infoview position.
 ---@return InteractiveGoal[]? goals
+---@return LspError? err
 function RenderContext:get_goals()
   return goals.at(self:subsession())
 end
@@ -230,7 +234,7 @@ end
 ---Shows a hint for how to select locations if none are selected.
 ---
 ---Once some locations are selected, delegates to the wrapped widget function.
----@param widget_fn fun(ctx:RenderContext, props?:PanelWidgetProps):Element?
+---@param widget_fn fun(ctx:RenderContext, props:PanelWidgetProps):Element?
 local function panel(widget_fn)
   ---@param ctx RenderContext
   ---@param props? PanelWidgetProps
@@ -243,7 +247,7 @@ local function panel(widget_fn)
     ---@type PanelWidgetProps
     local params = {
       pos = ctx.params.position,
-      goals = ctx:get_goals(),
+      goals = ctx:get_goals() or {},
       selectedLocations = selected,
     }
     if type(props) == 'table' then
@@ -304,7 +308,7 @@ local function of_rpc_method(ctx, props, hash)
   if method == nil then
     local source = ctx:source_of(hash)
     if source then
-      method = rpc_method_from_source(source)
+      method = rpc_method_from_source(source) or false
     end
     rpc_method_cache[hash] = method or false
   end
@@ -331,6 +335,7 @@ function Widget.from_user_widget(user_widget)
   local lua_module = 'lean.widgets.' .. user_widget.id
   local ok, widget = pcall(require, lua_module)
   if ok then
+    ---@cast widget WidgetRenderer
     return Widget:new { element = widget }
   end
 
@@ -341,7 +346,7 @@ function Widget.from_user_widget(user_widget)
       if element then
         return element
       end
-      Widget.unsupported(id).element()
+      return Widget.unsupported(id).element(ctx, props, hash)
     end,
   }
 end

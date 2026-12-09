@@ -45,7 +45,7 @@ function loogle.search(type)
     error('Loogle returned status code: ' .. (status or 'unknown'))
   end
 
-  local body = vim.json.decode(result.stdout)
+  local body = vim.json.decode(result.stdout or '')
   if body.error then
     return nil, body.error, body.suggestions
   end
@@ -117,7 +117,8 @@ local function choose(query, results, on_choice)
   ---@param entry string?
   ---@return LoogleResult?
   local function from_entry(entry)
-    return entry and results[tonumber(entry:match '^%d+')]
+    local index = entry and tonumber(entry:match '^%d+')
+    return index and results[index]
   end
 
   fzf.fzf_exec(entries, {
@@ -157,7 +158,7 @@ function loogle.pick(query)
   end
 
   if err then
-    if vim.tbl_isempty(suggestions or {}) then
+    if not suggestions or vim.tbl_isempty(suggestions) then
       vim.notify(err, vim.log.levels.ERROR, { title = 'Loogle Error' })
       return
     end
@@ -169,7 +170,7 @@ function loogle.pick(query)
     return
   end
 
-  if vim.tbl_isempty(results or {}) then
+  if not results or vim.tbl_isempty(results) then
     vim.notify('No Loogle results.', vim.log.levels.INFO)
     return
   end

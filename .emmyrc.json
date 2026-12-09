@@ -3,9 +3,12 @@
   "runtime": {
     "version": "LuaJIT"
   },
+  "strict": {
+    "arrayIndex": false
+  },
   "diagnostics": {
     "globals": ["describe", "it", "pending", "vim"],
-    "disable": ["redundant-parameter", "await-in-sync"]
+    "disable": ["redundant-parameter", "await-in-sync", "unnecessary-if"]
   },
   "workspace": {
     "ignoreGlobs": ["lua/lean/widgets/_private/**", "lua/telescope/**"]

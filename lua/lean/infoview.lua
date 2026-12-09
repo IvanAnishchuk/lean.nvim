@@ -27,7 +27,7 @@ local rpc = require 'lean.rpc'
 ---@param pos [integer, integer] 0-indexed { row, col } byte position
 ---@return string
 local function position_to_string(buffer, pos)
-  local workspace = vim.lsp.buf.list_workspace_folders()[1] or vim.uv.cwd()
+  local workspace = vim.lsp.buf.list_workspace_folders()[1] or assert(vim.uv.cwd())
   local filename = vim.uri_to_fname(buffer:uri())
   return ('%s at %d:%d'):format(
     vim.fs.relpath(workspace, filename) or filename,
@@ -84,7 +84,12 @@ local function find_descendant_path(element, predicate, path, reverse)
   end
 end
 
-local contents_for_interactive, contents_for_plain, contents_for_processing
+---@type fun(params: lsp.TextDocumentPositionParams, view_options: InfoviewViewOptions, sw: std.Stopwatch): Element
+local contents_for_interactive
+---@type fun(params: lsp.TextDocumentPositionParams, view_options: InfoviewViewOptions, sw: std.Stopwatch): Element
+local contents_for_plain
+---@type fun(params: lsp.TextDocumentPositionParams, previous?: Element): Element?, RenderState?
+local contents_for_processing
 
 local infoview = {
   -- mapping from infoview IDs to infoviews
@@ -183,7 +188,7 @@ vim.api.nvim_create_autocmd('LspAttach', {
 ---@field package __stale? boolean whether `__settled` is being shown while Lean processes
 ---@field package __last_processing? LeanFileProgressKind last observed processing state at this pin's position
 ---@field private __element Element
----@field private __extmark number
+---@field private __extmark? integer
 ---@field private __extmark_buffer Buffer
 ---@field private __extmark_hl_group string
 ---@field private __extmark_virt_text table
@@ -234,8 +239,9 @@ Infoview.__index = Infoview
 ---Resolve the dimensions from integer or fraction
 ---@param x number
 ---@param max number
+---@return integer
 local function res_dim(x, max)
-  return (x < 1) and math.ceil(x * max) or x
+  return (x < 1) and math.ceil(x * max) or math.floor(x)
 end
 
 ---Set up infoview navigation keymaps on a pin buffer.
@@ -523,7 +529,7 @@ function Infoview:move_to_right()
   self.window:call(function()
     vim.cmd.wincmd 'L'
   end)
-  self.window:set_width(options.width)
+  self.window:set_width(res_dim(options.width, vim.o.columns))
 end
 
 ---Move this infoview's window to the top of the tab, then size it properly.
@@ -1159,7 +1165,7 @@ function Infoview:add_pin()
   self:__show_pin_in_main_window(self.pin)
   old_pin:__show_extmark(old_pin.id)
   self:__maybe_show_pin_extmark(self.pin.id)
-  if buffer then
+  if buffer and pos then
     self.pin:move(buffer, pos)
   end
 end
@@ -1240,10 +1246,10 @@ end
 ---@param pos? [integer, integer]
 function Infoview:__update_auto_diff_pin(buffer, pos)
   local prev_buffer, prev_pos = self.pin:__extmark_pos()
-  if prev_buffer then
+  if prev_buffer and prev_pos then
     -- update diff pin to previous position
     self:__set_diff_pin(prev_buffer, prev_pos)
-  elseif buffer then
+  elseif buffer and pos then
     -- if no previous position, use current position
     self:__set_diff_pin(buffer, pos)
   end
@@ -1524,11 +1530,11 @@ function Pin:__update_extmark_style(buffer, line, col)
       return
     end
     local extmark_pos = buffer:extmark(self.__extmark_ns, self.__extmark, {})
-    if vim.tbl_isempty(extmark_pos) then
-      return
-    end
     line = extmark_pos[1]
     col = extmark_pos[2]
+  end
+  if not line or not col then -- no position given, and no extmark to take one from
+    return
   end
 
   -- Highlight exactly one character: find the byte position of the next
@@ -1565,10 +1571,13 @@ function Pin:update_position()
     return
   end
 
-  local extmark_pos = buffer:extmark(self.__extmark_ns, extmark, {})
+  local row, col = unpack(buffer:extmark(self.__extmark_ns, extmark, {}))
+  if not row or not col then
+    return
+  end
   local new_pos = {
-    line = extmark_pos[1],
-    character = byte_col_to_utf16(buffer:line(extmark_pos[1], false), extmark_pos[2]),
+    line = row,
+    character = byte_col_to_utf16(buffer:line(row, false), col),
   }
   local uri = buffer:uri()
   ---@type lsp.TextDocumentPositionParams
@@ -1578,7 +1587,7 @@ function Pin:update_position()
   pcall(
     vim.api.nvim_buf_set_name,
     self.buffer.bufnr,
-    'lean://infoview/' .. position_to_string(buffer, extmark_pos)
+    'lean://infoview/' .. position_to_string(buffer, { row, col })
   )
 end
 
@@ -1594,11 +1603,11 @@ function Pin:__extmark_pos()
   if not buffer:is_loaded() then
     return
   end
-  local pos = buffer:extmark(self.__extmark_ns, self.__extmark, {})
-  if vim.tbl_isempty(pos) then
+  local row, col = unpack(buffer:extmark(self.__extmark_ns, self.__extmark, {}))
+  if not row or not col then
     return
   end
-  return buffer, pos
+  return buffer, { row, col }
 end
 
 function Pin:__show_extmark(name, hlgroup)
@@ -1834,6 +1843,7 @@ function Pin:update()
     local previous = self.__settled and self.__settled.uri == uri and self.__settled.element or nil
     local new_data_element, state = sw:time('content', iv.render_contents, iv, params, sw, previous)
 
+    ---@diagnostic disable-next-line: preferred-local-alias -- read again on purpose: both may have changed while rendering
     if self.__tick ~= tick or not self.__infoview then
       self.__instrumentation:record(sw:finish(), uri, true)
       vim.api.nvim_exec_autocmds('User', { pattern = 'LeanPinRefreshed' })
@@ -1942,7 +1952,7 @@ local function should_autoopen()
   if autoopen_fn == nil then
     infoview.set_autoopen(options.autoopen)
   end
-  return autoopen_fn()
+  return assert(autoopen_fn)()
 end
 
 ---Callback when entering a Lean buffer.
@@ -2007,16 +2017,14 @@ end
 ---Set whether a new infoview is automatically opened when entering Lean buffers.
 ---@param autoopen boolean|fun():boolean
 function infoview.set_autoopen(autoopen)
-  if autoopen == true then
-    autoopen = function()
-      return true
+  if type(autoopen) == 'boolean' then
+    local value = autoopen
+    autoopen_fn = function()
+      return value
     end
-  elseif autoopen == false then
-    autoopen = function()
-      return false
-    end
+  else
+    autoopen_fn = autoopen
   end
-  autoopen_fn = autoopen
 end
 
 ---Get the infoview corresponding to the current window.

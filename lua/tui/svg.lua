@@ -68,6 +68,7 @@ function svg.rasterize(data)
   assert(rc == 0, 'resvg_parse_tree_from_data failed: ' .. rc)
 
   -- Guard against leaking the tree if anything below errors.
+  ---@diagnostic disable-next-line: undefined-field -- indexing a cdata array
   local tree = ffi.gc(tree_ptr[0], libresvg.resvg_tree_destroy)
 
   local size = libresvg.resvg_get_image_size(tree)

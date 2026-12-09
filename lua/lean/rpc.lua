@@ -174,7 +174,7 @@ Session.__index = Session
 ---it's sent more often than the 30s deadline.
 local KEEPALIVE_PERIOD_MS = 20000
 
----@param client vim.lsp.Client
+---@param client? vim.lsp.Client
 ---@param buffer Buffer
 ---@param uri string
 ---@return Session
@@ -189,7 +189,7 @@ function Session:new(client, buffer, uri)
     on_connected = async.event(),
     to_release = {},
     release_timer = nil,
-    metrics = SessionMetrics:new(require 'lean.config'().debug.rpc_history),
+    metrics = SessionMetrics:new(require 'lean.config'().debug.rpc_history or 0),
   }, self)
   local keepalive_timer = assert(vim.uv.new_timer())
   self.keepalive_timer = keepalive_timer
@@ -197,8 +197,10 @@ function Session:new(client, buffer, uri)
     KEEPALIVE_PERIOD_MS,
     KEEPALIVE_PERIOD_MS,
     vim.schedule_wrap(function()
-      if not self:is_closed() and self.session_id ~= nil then
-        self.client:notify('$/lean/rpc/keepAlive', {
+      local current = self.client
+      if current and not self:is_closed() and self.session_id ~= nil then
+        ---@diagnostic disable-next-line: param-type-mismatch -- a Lean extension method, unknown to neovim's list
+        current:notify('$/lean/rpc/keepAlive', {
           uri = self.uri,
           sessionId = self.session_id,
         })
@@ -246,7 +248,7 @@ end
 ---`RpcRef`s it has previously received from the server. Not doing so is safe but will leak memory.
 ---@class RpcReleaseParams
 ---@field uri lsp.DocumentUri
----@field sessionId integer
+---@field sessionId? integer
 ---@field refs RpcRef[]
 
 ---@param refs RpcRef[]
@@ -262,13 +264,15 @@ function Session:release_now(refs)
     refs = self.to_release,
   }
 
+  local client = assert(self.client) -- not closed, so there is one
   ---@type RpcReleaseParams
   local params = {
     uri = self.uri,
     sessionId = self.session_id,
     refs = self.to_release,
   }
-  local succeeded = pcall(self.client.notify, self.client, '$/lean/rpc/release', params)
+  ---@diagnostic disable-next-line: param-type-mismatch -- a Lean extension method, unknown to neovim's list
+  local succeeded = pcall(client.notify, client, '$/lean/rpc/release', params)
   if not succeeded then
     log:warning {
       message = 'unable to release RPC refs, which leaks a bit of memory',
@@ -315,7 +319,7 @@ function Session:call(pos, method, params)
   log:trace { message = 'calling RPC method', method = method, params = params }
   local start_ns = vim.uv.hrtime()
   local err, result = lsp.request(
-    self.client,
+    assert(self.client),
     '$/lean/rpc/call',
     vim.tbl_extend('error', pos, { sessionId = self.session_id, method = method, params = params })
   )
@@ -458,7 +462,7 @@ function rpc.open(params)
   if sessions[uri] == nil or sessions[uri].connect_err or sessions[uri]:is_closed() then
     connect(uri)
   end
-  return ReconnectingSubsession:new(sessions[uri], params)
+  return ReconnectingSubsession:new(assert(sessions[uri]), params)
 end
 
 ---This type is for internal use in the infoview/LSP. It should not be used in user widgets.
@@ -507,8 +511,8 @@ end
 ---@field isRemoved? boolean If true, the goal will be removed on the next tactic state.
 
 ---An interactive term-mode goal.
----@class InteractiveTermGoal
----@field range? lsp.Range Syntactic range of the term.
+---@class InteractiveTermGoal: InteractiveGoalCore
+---@field range lsp.Range Syntactic range of the term.
 ---@field term TermInfo Information about the term whose type is the term-mode goal.
 
 ---@class InteractiveGoals
@@ -648,10 +652,10 @@ end
 ---@field loc rpc.GoalLocation
 
 ---@class LspErrorCodeMessage
----@field code lsp.ErrorCodes
+---@field code lsp.ErrorCodes|integer
 ---@field message? string
 
----@alias LspError LspErrorCodeMessage|string
+---@alias LspError LspErrorCodeMessage|lsp.ResponseError|string
 
 ---Highlight matches of a query string within a diagnostic message.
 ---

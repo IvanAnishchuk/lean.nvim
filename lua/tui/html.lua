@@ -329,8 +329,8 @@ function html.Tag.img(_children, attrs)
     }
   end
 
-  local w = (attrs.width and tonumber(attrs.width)) or decoded.width or 200
-  local h = (attrs.height and tonumber(attrs.height)) or decoded.height or 200
+  local w = math.floor((attrs.width and tonumber(attrs.width)) or decoded.width or 200)
+  local h = math.floor((attrs.height and tonumber(attrs.height)) or decoded.height or 200)
 
   local rows = kitty.rows_for_height(h)
   return Element:new {
@@ -553,7 +553,7 @@ end
 
 ---Parse a style table into Neovim highlight attributes.
 ---@param style table<string, any>
----@return table<string, any>?
+---@return vim.api.keyset.highlight?
 local function parse_style(style)
   local hl = {}
   for prop, value in pairs(style) do
@@ -619,8 +619,9 @@ function html._styled(element, attrs)
     vim.api.nvim_set_hl(0, hlgroup, hl)
     style_hlgroups[cache_key] = hlgroup
   end
-  if element.hlgroups then
-    table.insert(element.hlgroups, hlgroup)
+  local hlgroups = element.hlgroups
+  if type(hlgroups) == 'table' then
+    table.insert(hlgroups, hlgroup)
   else
     element.hlgroups = { hlgroup }
   end

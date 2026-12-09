@@ -36,10 +36,12 @@ function plain.goal(params)
   -- Shift forward by 1, since in vim it's easier to reach word
   -- boundaries in normal mode.
   params.position.character = params.position.character + 1
+  ---@diagnostic disable-next-line: param-type-mismatch -- a Lean extension method, unknown to neovim's list
   local response = client:request_sync('$/lean/plainGoal', params, 1000, bufnr)
-  local err = not response and 'no response' or response.err
-  if err then
-    return nil, nil, err
+  if not response then
+    return nil, nil, 'no response'
+  elseif response.err then
+    return nil, nil, response.err
   end
 
   local goals = response.result and response.result.goals
@@ -76,10 +78,12 @@ function plain.term_goal(params)
     return nil, 'LSP server not connected'
   end
 
+  ---@diagnostic disable-next-line: param-type-mismatch -- a Lean extension method, unknown to neovim's list
   local response = client:request_sync('$/lean/plainTermGoal', params, 1000, bufnr)
-  local err = not response and 'no response' or response.err
-  if err then
-    return nil, err
+  if not response then
+    return nil, 'no response'
+  elseif response.err then
+    return nil, response.err
   end
 
   local term_goal = response.result

@@ -97,14 +97,18 @@ function source:get_trigger_characters()
   return self.trigger_characters
 end
 
+---What `get_completions` returns: the answer is ready at once, so there is nothing to cancel.
+local function NOTHING_TO_CANCEL() end
+
 ---@private
 function source.get_completions(_, ctx, callback)
   local lead = config().leader
-  local row, col = ctx.cursor[1], ctx.cursor[2]
+  local row = ctx.cursor[1] --[[@as integer]]
+  local col = ctx.cursor[2] --[[@as integer]]
   local start, typed = in_progress(ctx.line:sub(1, col), lead)
   if not start or not typed then
     callback(EMPTY)
-    return
+    return NOTHING_TO_CANCEL
   end
 
   local kind = require('blink.cmp.types').CompletionItemKind.Text
@@ -135,7 +139,7 @@ function source.get_completions(_, ctx, callback)
       if before_cursor then
         item.textEdit.newText = snippet_escape(before_cursor)
           .. '$0'
-          .. snippet_escape(after_cursor)
+          .. snippet_escape(after_cursor or '')
         item.insertTextFormat = vim.lsp.protocol.InsertTextFormat.Snippet
       end
       items[#items + 1] = item
@@ -143,6 +147,7 @@ function source.get_completions(_, ctx, callback)
   end
 
   callback { items = items, is_incomplete_forward = true, is_incomplete_backward = true }
+  return NOTHING_TO_CANCEL
 end
 
 ---Select the next item if the completion menu is showing abbreviations.
