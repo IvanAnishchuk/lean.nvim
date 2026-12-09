@@ -73,7 +73,7 @@ function source.new(opts)
   return setmetatable({ opts = opts or {} }, { __index = source })
 end
 
-function source:enabled()
+function source.enabled()
   return vim.bo.filetype == 'lean' and config().enable ~= false
 end
 
@@ -93,7 +93,7 @@ function source:get_trigger_characters()
   return self.trigger_characters
 end
 
-function source:get_completions(ctx, callback)
+function source.get_completions(_, ctx, callback)
   local lead = config().leader
   local row, col = ctx.cursor[1], ctx.cursor[2]
   local start, typed = in_progress(ctx.line:sub(1, col), lead)
@@ -128,7 +128,9 @@ function source:get_completions(ctx, callback)
       }
       local before_cursor, after_cursor = expansion:match '^(.-)%$CURSOR(.*)$'
       if before_cursor then
-        item.textEdit.newText = snippet_escape(before_cursor) .. '$0' .. snippet_escape(after_cursor)
+        item.textEdit.newText = snippet_escape(before_cursor)
+          .. '$0'
+          .. snippet_escape(after_cursor)
         item.insertTextFormat = vim.lsp.protocol.InsertTextFormat.Snippet
       end
       items[#items + 1] = item
@@ -164,7 +166,7 @@ end
 
 ---The expansion has been inserted already, so there is nothing left for the
 ---abbreviation machinery itself to convert.
-function source:execute(_, _, callback, default_implementation)
+function source.execute(_, _, _, callback, default_implementation)
   default_implementation()
   abbreviations.cancel()
   callback()
