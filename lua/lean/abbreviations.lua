@@ -2,6 +2,22 @@
 
 ---@brief [[
 --- Support for abbreviations (unicode character replacement).
+---
+--- While an abbreviation is being typed, `<CR>` and `<Tab>` convert it (as
+--- does a space, or leaving insert mode). To leave either key alone, set it
+--- to `false` in the `abbreviations.mappings` option, or set the whole option
+--- to `false` for neither:
+---
+--- >lua
+---     vim.g.lean_config = {
+---       abbreviations = { mappings = { ['<Tab>'] = false } },
+---     }
+--- <
+---
+--- With `<CR>` unbound, an abbreviation which is ended by pressing Enter is
+--- left as typed.
+---
+--- For abbreviations in a blink.cmp completion menu, see |lean.blink|.
 ---@brief ]]
 
 local Buffer = require 'std.nvim.buffer'
@@ -91,6 +107,9 @@ end
 ---what it is called).
 ---
 ---Uses fzf-lua if it is present and |vim.ui.select()| otherwise.
+---
+---Available as `:LeanAbbreviationsPick` (`<LocalLeader>a` with the suggested
+---mappings).
 function abbreviations.pick()
   local lead = leader()
   local extra = require 'lean.config'().abbreviations.extra or {}

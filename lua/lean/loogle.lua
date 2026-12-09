@@ -2,6 +2,13 @@
 
 ---@brief [[
 --- Support for interacting with the Loogle search engine.
+---
+--- `:LeanLoogle [query]` (`<LocalLeader>l` with the suggested mappings)
+--- searches it, asking for a query if none is given, and inserts the name
+--- of the result chosen. Results are listed in fzf-lua if it is present
+--- and via |vim.ui.select()| otherwise.
+---
+--- If telescope.nvim is present there is also `:Telescope loogle`.
 ---@brief ]]
 
 local loogle = {}

@@ -30,8 +30,8 @@ All of the real work is theirs; everything below this section is their README, a
 I forked it because I use [blink.cmp](https://github.com/Saghen/blink.cmp), [fzf-lua](https://github.com/ibhagwan/fzf-lua) and [satellite.nvim](https://github.com/lewis6991/satellite.nvim), not telescope.nvim, and wanted a few things to work with those:
 the abbreviations to show up in the completion menu, a way to search them, Loogle without installing a second picker, and the satellite progress marks, which currently raise an error on every redraw.
 
-The `ivan` branch is upstream's `main` plus the branches below.
-Each starts from `main` and holds one change, so any of them can be proposed upstream on its own.
+`main` here is upstream's `main` plus the branches below.
+Each starts from upstream's `main` and holds one change, so any of them can be proposed upstream on its own.
 None has been so far.
 
 | Branch | What it adds or fixes |
@@ -49,7 +49,7 @@ The Lua side of all of this is in the help file as well: see `:help lean.blink`,
 To install the fork:
 
 ```lua
-vim.pack.add { { src = 'https://github.com/IvanAnishchuk/lean.nvim', version = 'ivan' } }
+vim.pack.add { 'https://github.com/IvanAnishchuk/lean.nvim' }
 
 vim.g.lean_config = { mappings = true }
 ```
@@ -77,7 +77,7 @@ vim.g.lean_config = {
 
 With `<CR>` unbound, an abbreviation which is ended by pressing Enter is left as typed.
 
-Please do not report bugs in anything listed above to upstream; they are mine.
+Bugs in anything listed above belong in [this fork's issues](https://github.com/IvanAnishchuk/lean.nvim/issues), not upstream's.
 
 ## Installation
 

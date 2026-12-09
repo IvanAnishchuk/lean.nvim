@@ -69,16 +69,19 @@ local function snippet_escape(text)
   return (text:gsub('[\\$}]', '\\%0'))
 end
 
+---@private
 function source.new(opts)
   return setmetatable({ opts = opts or {} }, { __index = source })
 end
 
+---@private
 function source.enabled()
   return vim.bo.filetype == 'lean' and config().enable ~= false
 end
 
 ---The leader, along with any punctuation which appears within abbreviations
 ---(e.g. for `\->` or `\<=`), so that the menu follows along as they are typed.
+---@private
 function source:get_trigger_characters()
   if self.trigger_characters then
     return self.trigger_characters
@@ -93,6 +96,7 @@ function source:get_trigger_characters()
   return self.trigger_characters
 end
 
+---@private
 function source.get_completions(_, ctx, callback)
   local lead = config().leader
   local row, col = ctx.cursor[1], ctx.cursor[2]
@@ -166,6 +170,7 @@ end
 
 ---The expansion has been inserted already, so there is nothing left for the
 ---abbreviation machinery itself to convert.
+---@private
 function source.execute(_, _, _, callback, default_implementation)
   default_implementation()
   abbreviations.cancel()

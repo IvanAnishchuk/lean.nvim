@@ -2,6 +2,11 @@
 
 ---@brief [[
 --- Commands which act on the Lean project a buffer belongs to, via Lake.
+---
+--- `:LeanBuild [targets]` builds the project, or just the given targets.
+--- `:LeanFetchCache` downloads Mathlib's prebuilt cache.
+---
+--- Neither has a default mapping.
 ---@brief ]]
 
 local project = {}
@@ -11,7 +16,7 @@ local MARKERS = { 'lakefile.toml', 'lakefile.lean', 'lean-toolchain' }
 
 ---Find the root of the Lean project a buffer belongs to.
 ---@param bufnr? integer the buffer, defaulting to the current one
----@return string? root the project root, if the buffer is in a project
+---@return string|nil root the project root, if the buffer is in a project
 function project.root(bufnr)
   return vim.fs.root(bufnr or 0, MARKERS)
 end
@@ -22,7 +27,7 @@ end
 ---along as the command runs. Focus stays where it was.
 ---@param command string[] the command to run
 ---@param bufnr? integer the buffer whose project to run in, defaulting to the current one
----@return integer? terminal the terminal buffer, if the command was started
+---@return integer|nil terminal the terminal buffer, if the command was started
 function project.run(command, bufnr)
   local root = project.root(bufnr)
   if not root then
@@ -43,7 +48,7 @@ end
 ---Build the project (`lake build`).
 ---@param targets? string[] the targets to build, defaulting to the project's default ones
 ---@param bufnr? integer the buffer whose project to build, defaulting to the current one
----@return integer? terminal the terminal buffer showing the build
+---@return integer|nil terminal the terminal buffer showing the build
 function project.build(targets, bufnr)
   return project.run(vim.list_extend({ 'lake', 'build' }, targets or {}), bufnr)
 end
@@ -52,7 +57,7 @@ end
 ---
 ---Only of use in projects which are, or depend on, Mathlib.
 ---@param bufnr? integer the buffer whose project to fetch for, defaulting to the current one
----@return integer? terminal the terminal buffer showing the download
+---@return integer|nil terminal the terminal buffer showing the download
 function project.fetch_cache(bufnr)
   return project.run({ 'lake', 'exe', 'cache', 'get' }, bufnr)
 end

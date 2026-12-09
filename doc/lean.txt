@@ -9,6 +9,10 @@ Standard error buffers ····························�
 LSP ································································· |lean.lsp|
 Module Hierarchy ······································· |lean.module_hierarchy|
 Diagnostics ·················································· |lean.diagnostic|
+blink.cmp integration ············································· |lean.blink|
+Loogle ··························································· |lean.loogle|
+Project commands ················································ |lean.project|
+satellite.nvim integration ···································· |lean.satellite|
 
 ==============================================================================
 Introduction                                                         *lean.init*
@@ -70,6 +74,22 @@ commands.show_line_diagnostics()                *commands.show_line_diagnostics*
 
  Support for abbreviations (unicode character replacement).
 
+ While an abbreviation is being typed, `<CR>` and `<Tab>` convert it (as
+ does a space, or leaving insert mode). To leave either key alone, set it
+ to `false` in the `abbreviations.mappings` option, or set the whole option
+ to `false` for neither:
+
+ >lua
+     vim.g.lean_config = {
+       abbreviations = { mappings = { ['<Tab>'] = false } },
+     }
+ <
+
+ With `<CR>` unbound, an abbreviation which is ended by pressing Enter is
+ left as typed.
+
+ For abbreviations in a blink.cmp completion menu, see |lean.blink|.
+
 abbreviations.load()                                        *abbreviations.load*
     Load the Lean abbreviations as a Lua table.
     @return { [string]: string } abbreviations
@@ -89,8 +109,36 @@ abbreviations.show_reverse_lookup()          *abbreviations.show_reverse_lookup*
     Show a preview window with the reverse-lookup of the current character.
 
 
+abbreviations.pick()                                        *abbreviations.pick*
+    Search through all abbreviations, inserting the expansion of the chosen one.
+
+    Each entry shows an expansion followed by the abbreviation which produces
+    it, so one may search by either (e.g. by pasting in a symbol to find out
+    what it is called).
+
+    Uses fzf-lua if it is present and |vim.ui.select()| otherwise.
+
+    Available as `:LeanAbbreviationsPick` (`<LocalLeader>a` with the suggested
+    mappings).
+
+
 abbreviations.convert()                                  *abbreviations.convert*
     Convert any abbreviation currently being typed at the cursor.
+
+
+abbreviations._tab()                                        *abbreviations._tab*
+    What `<Tab>` does while an abbreviation is being typed.
+
+    Ordinarily that is to convert it. If instead a blink.cmp menu is showing
+    abbreviations (see |lean.blink|), move through the menu, as `<Tab>` does
+    for any other completion.
+
+
+abbreviations.cancel()                                    *abbreviations.cancel*
+    Stop tracking any abbreviation currently being typed, without converting it.
+
+    For use when something else (e.g. a completion plugin) has already replaced
+    the abbreviation with its expansion.
 
 
 abbreviations.init({bufnr})                                 *abbreviations.init*
@@ -348,8 +396,7 @@ LSP                                                                   *lean.lsp*
 
  Low-level interaction with the Lean language server.
 
-                                                        *LeanClientCapabilities*
-LeanClientCapabilities : lsp.ClientCapabilities
+LeanClientCapabilities : lsp.ClientCapabilities         *LeanClientCapabilities*
 
     Fields: ~
         {silentDiagnosticSupport?}  (boolean)  Whether the client supports `DiagnosticWith.isSilent = true`.
@@ -384,8 +431,7 @@ LeanDidOpenTextDocumentParams : lsp.DidOpenTextDocumentParams
         {dependencyBuildMode}  ("always"|"never"|"once")
 
 
-                                                          *LeanTextDocumentItem*
-LeanTextDocumentItem : lsp.TextDocumentItem
+LeanTextDocumentItem : lsp.TextDocumentItem               *LeanTextDocumentItem*
 
     Fields: ~
         {languageId}  ("lean")
@@ -425,8 +471,7 @@ lsp.make_wait_for_ileans_params                *lsp.make_wait_for_ileans_params*
         (fun(number?:any):WaitForILeansParams)
 
 
-                                                                   *lsp.request*
-lsp.request({client}, {method}, {params})
+lsp.request({client}, {method}, {params})                          *lsp.request*
     Send an async LSP request and return the result.
 
     Must be called from within a coroutine (e.g. inside `async.run`).
@@ -492,8 +537,7 @@ module_hierarchy.prepare({bufnr?})                    *module_hierarchy.prepare*
                             @return string? err
 
 
-                                                      *module_hierarchy.imports*
-module_hierarchy.imports({module}, {bufnr?})
+module_hierarchy.imports({module}, {bufnr?})          *module_hierarchy.imports*
     Get the imports of a module.
 
     Parameters: ~
@@ -503,8 +547,7 @@ module_hierarchy.imports({module}, {bufnr?})
                                 @return string? err
 
 
-                                                  *module_hierarchy.imported_by*
-module_hierarchy.imported_by({module}, {bufnr?})
+module_hierarchy.imported_by({module}, {bufnr?})  *module_hierarchy.imported_by*
     Get the modules that import a given module.
 
     Parameters: ~
@@ -601,8 +644,7 @@ diagnostic.byterange_of()                              *diagnostic.byterange_of*
         (integer)  end_col
 
 
-                                                      *diagnostic.leanls_to_vim*
-diagnostic.leanls_to_vim({bufnr}, {client_id})
+diagnostic.leanls_to_vim({bufnr}, {client_id})        *diagnostic.leanls_to_vim*
 
     Parameters: ~
         {bufnr}      (integer)
@@ -612,8 +654,7 @@ diagnostic.leanls_to_vim({bufnr}, {client_id})
         (vim.Diagnostic[])
 
 
-                                              *diagnostic.disable_builtin_signs*
-diagnostic.disable_builtin_signs({client_id})
+diagnostic.disable_builtin_signs({client_id}) *diagnostic.disable_builtin_signs*
     Disable vim.diagnostic's built-in signs for a given LSP client.
 
     This calls `vim.diagnostic.config({ signs = false }, ns)` on the client's
@@ -633,8 +674,7 @@ diagnostic.clear_signs({buffer})                        *diagnostic.clear_signs*
         {buffer}  (Buffer)
 
 
-                                                    *diagnostic.lsp_diagnostics*
-diagnostic.lsp_diagnostics({opts?}, {bufnr?})
+diagnostic.lsp_diagnostics({opts?}, {bufnr?})       *diagnostic.lsp_diagnostics*
     Fetch the diagnostics for all Lean LSP clients from the current buffer.
 
     Parameters: ~
@@ -643,6 +683,177 @@ diagnostic.lsp_diagnostics({opts?}, {bufnr?})
 
     Returns: ~
         (vim.Diagnostic[])  the relevant Lean diagnostics
+
+
+==============================================================================
+blink.cmp integration                                               *lean.blink*
+
+ A blink.cmp completion source for (unicode) abbreviations.
+
+ Once an abbreviation is begun (by typing the abbreviation leader), the
+ completion menu lists the abbreviations which match what has been typed
+ so far, each alongside the text it expands to. Accepting an item inserts
+ its expansion directly.
+
+ Enable it by adding a provider to your blink.cmp configuration:
+
+ >lua
+     sources = {
+       default = { 'lsp', 'path', 'snippets', 'buffer', 'lean_abbreviations' },
+       providers = {
+         lean_abbreviations = { name = 'Lean', module = 'lean.blink' },
+       },
+     }
+ <
+
+lean.blink.Source : blink.cmp.Source                         *lean.blink.Source*
+
+
+source.select_next()                                        *source.select_next*
+    Select the next item if the completion menu is showing abbreviations.
+
+    Used for `<Tab>`, which while an abbreviation is being typed is otherwise
+    taken by |lean.abbreviations| to mean "convert now".
+
+    Returns: ~
+        (boolean)  whether the menu was showing abbreviations
+
+
+==============================================================================
+Loogle                                                             *lean.loogle*
+
+ Support for interacting with the Loogle search engine.
+
+ `:LeanLoogle [query]` (`<LocalLeader>l` with the suggested mappings)
+ searches it, asking for a query if none is given, and inserts the name
+ of the result chosen. Results are listed in fzf-lua if it is present
+ and via |vim.ui.select()| otherwise.
+
+ If telescope.nvim is present there is also `:Telescope loogle`.
+
+LoogleResult                                                      *LoogleResult*
+
+    Fields: ~
+        {name}    (string)
+        {type}    (string)
+        {module}  (string)
+        {doc}     (string)
+
+
+loogle.search({type})                                            *loogle.search*
+    Search Loogle for the given type.
+
+    Parameters: ~
+        {type}  (string)  The type pattern to look for.
+
+    Returns: ~
+        (LoogleResult[]|nil)  Loogle hits in the JSON API format
+        (string|nil)          An error message from Loogle, in which case no results are returned
+        (string[]|nil)        Other queries Loogle suggests trying, if it gave an error
+
+
+loogle.template({result})                                      *loogle.template*
+    Create a minimal Lean file out of the given result.
+
+    Parameters: ~
+        {result}  (LoogleResult)  the result to template out
+
+    Returns: ~
+        (string[])  a list-like table containing a Lean file template
+
+
+loogle.pick({query?})                                              *loogle.pick*
+    Search Loogle, inserting the name of the chosen result at the cursor.
+
+    If Loogle does not understand the query but suggests others, they are
+    offered instead.
+
+    Parameters: ~
+        {query?}  (string)  what to search for, which is asked for if omitted
+
+
+==============================================================================
+Project commands                                                  *lean.project*
+
+ Commands which act on the Lean project a buffer belongs to, via Lake.
+
+ `:LeanBuild [targets]` builds the project, or just the given targets.
+ `:LeanFetchCache` downloads Mathlib's prebuilt cache.
+
+ Neither has a default mapping.
+
+project.root({bufnr?})                                            *project.root*
+    Find the root of the Lean project a buffer belongs to.
+
+    Parameters: ~
+        {bufnr?}  (integer)  the buffer, defaulting to the current one
+
+    Returns: ~
+        (string|nil)  the project root, if the buffer is in a project
+
+
+project.run({command}, {bufnr?})                                   *project.run*
+    Run a command at the root of a buffer's project, showing its output.
+
+    The output appears in a terminal split along the bottom, which follows
+    along as the command runs. Focus stays where it was.
+
+    Parameters: ~
+        {command}  (string[])  the command to run
+        {bufnr?}   (integer)   the buffer whose project to run in, defaulting to the current one
+
+    Returns: ~
+        (integer|nil)  the terminal buffer, if the command was started
+
+
+project.build({targets?}, {bufnr?})                              *project.build*
+    Build the project (`lake build`).
+
+    Parameters: ~
+        {targets?}  (string[])  the targets to build, defaulting to the project's default ones
+        {bufnr?}    (integer)   the buffer whose project to build, defaulting to the current one
+
+    Returns: ~
+        (integer|nil)  the terminal buffer showing the build
+
+
+project.fetch_cache({bufnr?})                              *project.fetch_cache*
+    Download Mathlib's prebuilt cache for the project (`lake exe cache get`).
+
+    Only of use in projects which are, or depend on, Mathlib.
+
+    Parameters: ~
+        {bufnr?}  (integer)  the buffer whose project to fetch for, defaulting to the current one
+
+    Returns: ~
+        (integer|nil)  the terminal buffer showing the download
+
+
+==============================================================================
+satellite.nvim integration                                      *lean.satellite*
+
+ A satellite.nvim progress handler, which marks in satellite.nvim's
+ scrollbar the parts of a file which Lean is still processing.
+
+ Handlers have to be registered before satellite.nvim is set up, so
+ require this module first:
+
+ >lua
+     require 'lean.satellite'
+     require('satellite').setup {}
+ <
+
+ It can be configured like any other handler, under the name `lean.nvim`:
+
+ >lua
+     require('satellite').setup {
+       handlers = { ['lean.nvim'] = { enable = true, priority = 20 } },
+     }
+ <
+
+ See https://github.com/lewis6991/satellite.nvim/blob/main/HANDLERS.md
+
+Lean.SatelliteConfig : Satellite.Handlers.BaseConfig      *Lean.SatelliteConfig*
 
 
 vim:tw=78:ts=8:noet:ft=help:norl:
