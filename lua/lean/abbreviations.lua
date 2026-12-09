@@ -24,12 +24,18 @@ local Buffer = require 'std.nvim.buffer'
 
 local abbreviations = {}
 
+---The extmark which tracks an abbreviation while it is being typed.
+---@private
+---@type integer?
+abbreviations.abbr_mark = nil
+
 ---The leader which begins abbreviations.
 ---@return string leader
 local function leader()
   return require 'lean.config'().abbreviations.leader
 end
 
+---@type { [string]: string }?
 local _MEMOIZED = nil
 
 ---Load the Lean abbreviations as a Lua table.
@@ -38,15 +44,16 @@ function abbreviations.load()
   if _MEMOIZED ~= nil then
     return _MEMOIZED
   end
-  local this_dir = vim.fs.dirname(debug.getinfo(1, 'S').source:sub(2))
+  local this_dir = vim.fs.dirname(assert(debug.getinfo(1, 'S')).source:sub(2))
   local path = vim.fs.joinpath(this_dir, '../../vscode-lean/abbreviations.json')
   local file = io.open(path, 'r')
   if not file then
     error(('Unable to read abbreviations from %q'):format(path))
   end
-  _MEMOIZED = vim.json.decode(file:read '*a')
+  local decoded = vim.json.decode((file:read '*a'))
+  _MEMOIZED = decoded
   file:close()
-  return _MEMOIZED
+  return decoded
 end
 
 ---Retrieve the table of abbreviations that would produce the given symbol.
@@ -137,8 +144,8 @@ function abbreviations.pick()
     if not entry then
       return
     end
-    local expansion = entry:sub(1, entry:find(SEPARATOR, 1, true) - 1)
-    local line = vim.api.nvim_buf_get_lines(bufnr, row - 1, row, true)[1]
+    local expansion = entry:match('^[^' .. SEPARATOR .. ']*')
+    local line = vim.api.nvim_buf_get_lines(bufnr, row - 1, row, true)[1] or ''
     -- after the character under the cursor, unless the line is empty
     local at = line == '' and 0 or col + #vim.fn.strcharpart(line:sub(col + 1), 0, 1)
     vim.api.nvim_buf_set_text(bufnr, row - 1, at, row - 1, at, { expansion })
@@ -167,6 +174,14 @@ end
 
 local abbr_mark_ns = vim.api.nvim_create_namespace 'lean.abbreviations'
 
+---The range an extmark covers, or nothing if it no longer exists.
+---@param abbr_ns integer
+---@param id integer
+---@param buffer? integer
+---@return integer? row1
+---@return integer col1
+---@return integer row2
+---@return integer col2
 local function get_extmark_range(abbr_ns, id, buffer)
   local row, col, details =
     unpack(vim.api.nvim_buf_get_extmark_by_id(buffer or 0, abbr_ns, id, { details = true }))
@@ -228,6 +243,7 @@ local function insert_char_pre()
       end_right_gravity = true,
     })
 
+    ---@type table<string, string?>
     local mappings = {
       ['<CR>'] = [[<C-o>:lua require'lean.abbreviations'.convert()<CR><CR>]],
       ['<Tab>'] = [[<Cmd>lua require'lean.abbreviations'._tab()<CR>]],

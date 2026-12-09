@@ -68,7 +68,7 @@ end
 ---@return boolean
 local function is_comment(linenr)
   local syntax = vim.inspect_pos(0, linenr, 0).syntax[1]
-  return syntax and syntax.hl_group_link == 'Comment'
+  return syntax ~= nil and syntax.hl_group_link == 'Comment'
 end
 
 ---Is the given line the docstring or attribute before a new declaration?
@@ -92,15 +92,16 @@ function M.indentexpr(linenr)
     return vim.fn.indent(linenr)
   end
 
-  local last, current = unpack(vim.api.nvim_buf_get_lines(0, linenr - 2, linenr, true))
+  local lines = vim.api.nvim_buf_get_lines(0, linenr - 2, linenr, true)
+  local last, current = lines[1] or '', lines[2] or ''
   local shiftwidth = vim.bo.shiftwidth
 
-  local _, current_indent = current:find '^%s*'
+  local current_indent = #current:match '^%s*'
   if
     current == '}'
     or (current_indent > 0 and current_indent < #current and current_indent % shiftwidth == 0)
   then
-    return current_indent ---@type integer
+    return current_indent
   elseif NEVER_INDENT:match_str(current) then
     return 0
   end
@@ -119,7 +120,7 @@ function M.indentexpr(linenr)
     end
   end
 
-  local _, last_indent = last:find '^%s*'
+  local last_indent = #last:match '^%s*'
 
   if is_enclosed(linenr - 1, 0) then
     if is_enclosed(linenr - 2, 0) then
@@ -142,11 +143,11 @@ function M.indentexpr(linenr)
     -- We could go backwards to check but that would involve looking back
     -- repetaedly over lines backwards, so we cheat and just check whether the
     -- previous line looks like it has a binder on it.
-    local is_end_of_binders = dedent_one > 0 and last:find '^%s*[({[]'
+    local is_end_of_binders = dedent_one > 0 and last:find '^%s*[({[]' ~= nil
     return is_end_of_binders and dedent_one or last_indent == 0 and current_indent or last_indent
   end
 
-  return current_indent ---@type integer
+  return current_indent
 end
 
 return M
