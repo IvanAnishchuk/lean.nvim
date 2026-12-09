@@ -34,7 +34,7 @@ end
 ---@param err LspError?
 local function show_popup_or_error(elements, err)
   if elements and not vim.tbl_isempty(elements) then
-    show_popup(Element:concat(elements, '\n\n'))
+    show_popup(assert(Element:concat(elements, '\n\n')))
   elseif err then
     show_popup(Element:new { text = vim.inspect(err) })
   end

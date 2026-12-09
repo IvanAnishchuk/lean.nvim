@@ -302,15 +302,25 @@ function Element.transfer_state(from, onto)
   end
 end
 
+---The same as `concat`, as a list of children: empty when `elements` is, one element otherwise.
+---@param elements Element[]
+---@param sep string
+---@param opts ElementNewArgs?
+---@return Element[]
+function Element:joined(elements, sep, opts)
+  local joined = self:concat(elements, sep, opts)
+  return joined and { joined } or {}
+end
+
 ---Create an element which joins a list-like table of elements with the provided separator.
 ---@param elements Element[]
 ---@param sep string
 ---@param opts ElementNewArgs?
----@return Element joined nothing at all (`nil`) if `elements` is empty, which callers building a `children` list rely on
+---@return Element? joined nothing if `elements` is empty
 function Element:concat(elements, sep, opts)
   if #elements == 0 then
     vim.validate('opts', opts, 'nil')
-    return nil --[[@as Element]]
+    return nil
   elseif #elements == 1 then
     return opts and self:new(vim.tbl_extend('error', opts, { children = { elements[1] } }))
       or elements[1]

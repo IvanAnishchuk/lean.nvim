@@ -181,7 +181,7 @@ local function tree_node(mod, fetch, bufnr, open_in, depth, description)
             )
           end)
           :totable()
-        body:set_children { Element:concat(child_nodes, '\n') }
+        body:set_children(Element:joined(child_nodes, '\n'))
       end
     end,
   }
@@ -348,7 +348,7 @@ show = function(kind)
         :totable()
     end
 
-    local tree = Element:concat(children, '\n')
+    local tree = Element:joined(children, '\n')
     local root = Element:new {
       children = {
         Element:new {
@@ -363,7 +363,7 @@ show = function(kind)
           hlgroups = { 'Comment' },
         },
         Element:new { text = '\n\n' },
-        tree,
+        unpack(tree),
       },
     }
 

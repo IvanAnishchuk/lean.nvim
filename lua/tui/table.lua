@@ -157,7 +157,7 @@ function Table.render(rows, inherited_col_widths, inherited_prefix)
 
   return Element:new {
     is_block = true,
-    children = { Element:concat(result_rows, '\n') },
+    children = Element:joined(result_rows, '\n'),
   }
 end
 
